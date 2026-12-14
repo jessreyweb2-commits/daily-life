@@ -5,6 +5,7 @@ import BaseButton from '@/shared/components/ui/BaseButton.vue';
 import BaseInput from '@/shared/components/ui/BaseInput.vue';
 import { useApiError } from '@/shared/composables/useApiError';
 import { useAuthStore } from '@/modules/auth/stores/auth';
+import MotivationTabs from '@/modules/motivation/components/MotivationTabs.vue';
 import { timeEntryService } from '@/modules/planner/time-tracker/services/timeEntryService';
 import type { TimeEntry } from '@/modules/planner/time-tracker/types';
 import {
@@ -144,6 +145,8 @@ onMounted(() => {
 
 <template>
     <div class="space-y-6">
+        <MotivationTabs v-if="!auth.isAdmin" />
+
         <header class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
             <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div class="space-y-2">

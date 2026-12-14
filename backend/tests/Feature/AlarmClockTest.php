@@ -53,7 +53,7 @@ class AlarmClockTest extends TestCase
         $this->deleteJson("/api/v1/time-tools/alarms/{$earlier['id']}")
             ->assertNoContent();
 
-        $this->assertDatabaseMissing('alarms', ['id' => $earlier['id']]);
+        $this->assertDatabaseMissing('dp_alarms', ['id' => $earlier['id']]);
     }
 
     public function test_alarms_are_isolated_per_user_and_forbidden_for_admins_and_guests(): void

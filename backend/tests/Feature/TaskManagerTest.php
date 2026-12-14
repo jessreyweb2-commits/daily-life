@@ -61,7 +61,7 @@ class TaskManagerTest extends TestCase
         $this->deleteJson("/api/v1/planner/tasks/{$low['id']}")
             ->assertNoContent();
 
-        $this->assertDatabaseMissing('tasks', ['id' => $low['id']]);
+        $this->assertDatabaseMissing('dp_tasks', ['id' => $low['id']]);
     }
 
     public function test_a_user_can_save_and_clear_task_notes(): void

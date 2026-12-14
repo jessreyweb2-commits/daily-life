@@ -8,9 +8,9 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('dynamic_affirmations', function (Blueprint $table) {
+        Schema::create('dp_dynamic_affirmations', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('user_id')->constrained('dp_users')->cascadeOnDelete();
             $table->string('context', 32);
             $table->string('time_of_day', 16);
             $table->string('text', 500);
@@ -25,6 +25,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('dynamic_affirmations');
+        Schema::dropIfExists('dp_dynamic_affirmations');
     }
 };

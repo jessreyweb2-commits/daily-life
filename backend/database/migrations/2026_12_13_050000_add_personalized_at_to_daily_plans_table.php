@@ -8,14 +8,14 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('daily_plans', function (Blueprint $table) {
+        Schema::table('dp_daily_plans', function (Blueprint $table) {
             $table->timestamp('personalized_at')->nullable()->after('generated_at');
         });
     }
 
     public function down(): void
     {
-        Schema::table('daily_plans', function (Blueprint $table) {
+        Schema::table('dp_daily_plans', function (Blueprint $table) {
             $table->dropColumn('personalized_at');
         });
     }

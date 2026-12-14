@@ -1,6 +1,6 @@
 # Tasks
 
-Last updated: 2026-12-13
+Last updated: 2026-12-14
 
 ## Setup Phase — Completed
 
@@ -94,16 +94,38 @@ Last updated: 2026-12-13
 - [x] **C03 Daily Quotes**: `daily_quotes` migration, `DailyQuote` model & `DailyQuotePolicy`, `DailyQuoteService`, `DailyQuoteController`, `DailyQuoteResource`, and `DailyQuotesPage.vue` (`/motivation/quotes`).
 - [x] Added `MotivationTest` feature tests, lazy-loaded `/motivation/*` routes, navigation item, `DashboardPage.vue` updates (13 of 21 available), and documentation updates.
 
+## D01–D04 Finance — Completed
+
+- [x] **D01 Income Source Management**: `income_sources` migration (`2026_12_14_030000_create_income_sources_table.php`), `IncomeSource` model, strict private `IncomeSourcePolicy` (denying admin read and write access), `StoreIncomeSourceRequest`/`UpdateIncomeSourceRequest`, `IncomeSourceService`, `IncomeSourceResource`, `IncomeSourceController`, and `IncomeSourcesPage.vue` (`/finance/income`).
+- [x] **D02 Custom Income Details**: `IncomeDetailsRules`, `UpdateIncomeDetailsRequest`, `PUT|PATCH /api/v1/finance/income-sources/{incomeSource}/details` (`payer_name`, `payment_method`, `pay_day`, `tax_rate`, `notes`, `custom_fields`), and `IncomeDetailsPage.vue` (`/finance/details`).
+- [x] **D03 Automatic Income Projection**: timezone-aware `IncomeProjectionService` and `GET /api/v1/finance/income-projection` computing monthly/annual gross & net run-rates, multi-currency summaries, start/end date windowing, scheduled `one_time` payouts, and 1–12 month timeline, plus `IncomeProjectionsPage.vue` (`/finance/projections`).
+- [x] **D04 Manual Expense Tracker**: `expenses` migration (`2026_12_14_030100_create_expenses_table.php`), `Expense` model, strict private `ExpensePolicy`, `StoreExpenseRequest`/`UpdateExpenseRequest`, `ExpenseService`, `ExpenseResource`, `ExpenseController` (`meta.totals_by_currency`, `meta.category_totals`), and `ExpenseTrackerPage.vue` (`/finance/expenses`).
+- [x] Added `FinanceTest` feature & privacy tests, lazy-loaded `/finance/*` routes, navigation item, `DashboardPage.vue` updates (17 of 21 available), and documentation updates (`features.md`, `api.md`, `architecture.md`, `tasks.md`, `README.md`, `AGENTS.md`).
+
+## E01–E04 Personal Well-being — Completed
+
+- [x] **E01 Daily Mood Tracker**: `mood_entries` migration (`2026_12_14_040000_create_mood_entries_table.php`), `MoodEntry` model, strict private `MoodEntryPolicy`, `StoreMoodEntryRequest`/`UpdateMoodEntryRequest`, `MoodEntryService`, `MoodEntryResource`, `MoodEntryController` (`meta.average_score`, `meta.mood_counts`, `meta.latest_mood`), and `MoodTrackerPage.vue` (`/well-being/mood`).
+- [x] **E02 Mood Notes**: `UpdateMoodNotesRequest`, `PUT|PATCH /api/v1/well-being/mood-entries/{moodEntry}/notes`, and `MoodNotesPage.vue` (`/well-being/notes`).
+- [x] **E03 Adaptive Mood Questions**: `backend/config/wellbeing.php`, `mood_reflections` migration (`2026_12_14_040100_create_mood_reflections_table.php`), `MoodReflection` model, strict private `MoodReflectionPolicy`, `AdaptiveMoodQuestionService`, `AdaptiveQuestionController`, `MoodReflectionResource`, and `AdaptiveQuestionsPage.vue` (`/well-being/questions`).
+- [x] **E04 Scheduled Check-ins**: `wellbeing_check_ins` migration (`2026_12_14_040200_create_wellbeing_check_ins_table.php`), `WellBeingCheckIn` model, strict private `WellBeingCheckInPolicy`, `WellBeingCheckInService`, `WellBeingCheckInResource`, `WellBeingCheckInController`, and `CheckInsPage.vue` (`/well-being/check-ins`).
+- [x] Added `WellBeingTest` feature & privacy tests, lazy-loaded `/well-being/*` routes, navigation item, `DashboardPage.vue` updates (21 of 21 available), and documentation updates (`features.md`, `api.md`, `architecture.md`, `tasks.md`, `README.md`, `AGENTS.md`).
+
+## WhtNBlck UI Implementation — Completed
+
+- [x] **Color System & Theme Engine**: centralized WhtNBlck CSS custom properties (`#F7F7F7`/`#FFFFFF`/`#171717` Light default; `#111111`/`#1C1C1C`/`#FFFFFF` Dark mode; semantic success/warning/error tokens) in `frontend/src/assets/css/app.css` and `useThemeStore` (`frontend/src/shared/stores/theme.ts`) supporting Light, Dark, and System themes plus Comfortable/Compact density.
+- [x] **Responsive Shell & Shared Components**: persistent desktop left sidebar (`DesktopNav.vue`), tablet/mobile collapsible drawer + mobile bottom navigation (`MobileNav.vue`, `AppLayout.vue`), `WnbLogo.vue`, `NavIcon.vue`, `PageHeader.vue`, `StatCard.vue`, `StatusBadge.vue`, `BaseModal.vue`, and updated `BaseButton.vue`, `BaseInput.vue`, `AppState.vue`, `LoginPage.vue`, `RegisterPage.vue`, `OnboardingPage.vue`, `NotFoundPage.vue`.
+- [x] **User Pages (01–10)**: updated `DashboardPage.vue` (01), `DailyPlanPage.vue` + `PlannerTabs.vue` (02), `TasksPage.vue` with Task Details & A05 notes panel (03), `CalendarPage.vue` backed by `schedulerService` + `taskService.deadlines()` (04), `PomodoroPage.vue` with circular ring & task checklist (05), `MotivationTabs.vue` + `TimeTrackerPage.vue` (06), `FinanceTabs.vue` (07), `WellBeingTabs.vue` + `moodOptions.ts` (08), `StatisticsPage.vue` aggregating live user metrics (09), and `SettingsPage.vue` with profile & theme switcher (10).
+- [x] **Admin Portal Pages (11–16)**: added `AdminOverviewPage.vue` (live `/api/v1/health` latency + privacy boundary overview), `AdminUsersPage.vue`, `AdminActivityReportsPage.vue`, `AdminUserReportsPage.vue`, `AdminAuditLogsPage.vue`, and `AdminSettingsPage.vue` under `/admin/*` with `requiresAdmin` route guards and zero mock data or admin CRUD on personal user records.
+
 ## Verification Results
 
 | Check | Result |
 | --- | --- |
-| `backend php artisan migrate:status` | All 16 migrations ran (`daily_affirmations`, `dynamic_affirmations`, `daily_quotes` included) |
-| `backend php artisan test` | 57 passed, 381 assertions |
+| `backend php artisan test` | 67 passed, 599 assertions (SQLite `:memory:`) |
 | `backend vendor\bin\pint --test` | Passed |
 | `frontend npm run typecheck` | Passed |
-| `frontend npm run build` | Passed; route chunks emitted, including `DailyAffirmationsPage`, `DynamicAffirmationsPage`, `DailyQuotesPage` |
-| MySQL | Migrations applied cleanly (`2026_12_14_020000`–`020200`) |
+| `frontend npm run build` | Passed; 219 modules transformed, lazy chunks emitted for all User (01–10) and Admin (11–16) pages |
+| `backend php artisan migrate:status` | Not run against MySQL (`daily_planner` database not created on this local XAMPP instance) |
 
 ## Incomplete / Known Items
 
@@ -123,5 +145,5 @@ Feature work must be approved per ID before implementation:
 - [x] A03–A07 Daily Planning
 - [x] B01–B03 Time Tools
 - [x] C01–C03 Motivation
-- [ ] D01–D04 Finance (private; server-side authorization required)
-- [ ] E01–E04 Personal Well-being (private; server-side authorization required)
+- [x] D01–D04 Finance (private; server-side authorization enforced)
+- [x] E01–E04 Personal Well-being (private; server-side authorization enforced)

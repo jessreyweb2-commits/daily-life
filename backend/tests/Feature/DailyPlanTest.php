@@ -32,13 +32,13 @@ class DailyPlanTest extends TestCase
             ->assertJsonPath('data.items.8.title', 'Daily review')
             ->assertJsonPath('data.items.8.category', 'review');
 
-        $this->assertDatabaseHas('daily_plans', [
+        $this->assertDatabaseHas('dp_daily_plans', [
             'user_id' => $user->id,
             'plan_date' => '2026-12-14',
             'timezone' => 'Asia/Manila',
         ]);
 
-        $this->assertDatabaseCount('daily_plan_items', 9);
+        $this->assertDatabaseCount('dp_daily_plan_items', 9);
     }
 
     public function test_requesting_the_plan_again_does_not_duplicate_it(): void
@@ -55,8 +55,8 @@ class DailyPlanTest extends TestCase
             ->assertJsonPath('data.id', $firstId)
             ->assertJsonCount(9, 'data.items');
 
-        $this->assertDatabaseCount('daily_plans', 1);
-        $this->assertDatabaseCount('daily_plan_items', 9);
+        $this->assertDatabaseCount('dp_daily_plans', 1);
+        $this->assertDatabaseCount('dp_daily_plan_items', 9);
     }
 
     public function test_each_user_gets_their_own_plan(): void
@@ -75,9 +75,9 @@ class DailyPlanTest extends TestCase
             ->json('data.id');
 
         $this->assertNotSame($firstPlanId, $secondPlanId);
-        $this->assertDatabaseCount('daily_plans', 2);
-        $this->assertDatabaseHas('daily_plans', ['id' => $firstPlanId, 'user_id' => $first->id]);
-        $this->assertDatabaseHas('daily_plans', ['id' => $secondPlanId, 'user_id' => $second->id]);
+        $this->assertDatabaseCount('dp_daily_plans', 2);
+        $this->assertDatabaseHas('dp_daily_plans', ['id' => $firstPlanId, 'user_id' => $first->id]);
+        $this->assertDatabaseHas('dp_daily_plans', ['id' => $secondPlanId, 'user_id' => $second->id]);
     }
 
     public function test_a_new_local_day_generates_a_new_plan(): void
@@ -97,8 +97,8 @@ class DailyPlanTest extends TestCase
             ->assertJsonPath('data.date', '2026-12-14')
             ->assertJsonPath('data.id', fn ($value) => $value !== $firstPlanId);
 
-        $this->assertDatabaseCount('daily_plans', 2);
-        $this->assertDatabaseCount('daily_plan_items', 18);
+        $this->assertDatabaseCount('dp_daily_plans', 2);
+        $this->assertDatabaseCount('dp_daily_plan_items', 18);
     }
 
     public function test_a_user_who_has_not_finished_onboarding_is_asked_to_complete_it(): void

@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import AppState from '@/shared/components/ui/AppState.vue';
 import BaseButton from '@/shared/components/ui/BaseButton.vue';
 import BaseInput from '@/shared/components/ui/BaseInput.vue';
+import WnbLogo from '@/shared/components/ui/WnbLogo.vue';
 import { useApiError } from '@/shared/composables/useApiError';
 import { useAuthStore } from '@/modules/auth/stores/auth';
 
@@ -36,21 +37,30 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-    <div class="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12">
+    <div
+        class="wnb-shell flex min-h-screen items-center justify-center px-4 py-12"
+        style="background-color: var(--wnb-bg)"
+    >
         <div class="w-full max-w-md">
             <div class="mb-8 text-center">
-                <RouterLink :to="{ name: 'login' }" class="inline-flex items-center gap-2">
-                    <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-sm font-bold text-white">
-                        DP
-                    </span>
-                    <span class="text-lg font-semibold text-slate-900">Daily Planner</span>
+                <RouterLink :to="{ name: 'login' }" class="inline-flex">
+                    <WnbLogo />
                 </RouterLink>
-                <h1 class="mt-6 text-2xl font-bold text-slate-900">Create your account</h1>
-                <p class="mt-1 text-sm text-slate-500">Start with a simple, private daily planner.</p>
+                <h1 class="mt-6 text-2xl font-bold" style="color: var(--wnb-text)">
+                    Create your account
+                </h1>
+                <p class="mt-1 text-sm" style="color: var(--wnb-text-muted)">
+                    Start with a simple, private daily planner.
+                </p>
             </div>
 
-            <div class="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                <AppState v-if="error" variant="error" title="Registration failed" :message="error.message" />
+            <div class="wnb-card space-y-4 p-6">
+                <AppState
+                    v-if="error"
+                    variant="error"
+                    title="Registration failed"
+                    :message="error.message"
+                />
 
                 <form class="space-y-4" novalidate @submit.prevent="submit">
                     <BaseInput
@@ -98,9 +108,13 @@ async function submit(): Promise<void> {
                     </BaseButton>
                 </form>
 
-                <p class="text-center text-sm text-slate-500">
+                <p class="text-center text-sm" style="color: var(--wnb-text-muted)">
                     Already registered?
-                    <RouterLink :to="{ name: 'login' }" class="font-semibold text-indigo-600 hover:text-indigo-500">
+                    <RouterLink
+                        :to="{ name: 'login' }"
+                        class="font-semibold underline underline-offset-2"
+                        style="color: var(--wnb-text)"
+                    >
                         Sign in
                     </RouterLink>
                 </p>

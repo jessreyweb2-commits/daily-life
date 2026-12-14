@@ -9,6 +9,8 @@ class Alarm extends Model
 {
     use BelongsToUser;
 
+    protected $table = 'dp_alarms';
+
     /**
      * @var list<string>
      */

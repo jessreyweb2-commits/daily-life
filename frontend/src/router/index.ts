@@ -95,6 +95,125 @@ const router = createRouter({
                     ],
                 },
                 {
+                    path: 'finance',
+                    name: 'finance',
+                    redirect: { name: 'finance-income' },
+                    children: [
+                        {
+                            path: 'income',
+                            name: 'finance-income',
+                            component: () =>
+                                import('@/modules/finance/views/IncomeSourcesPage.vue'),
+                        },
+                        {
+                            path: 'details',
+                            name: 'finance-details',
+                            component: () =>
+                                import('@/modules/finance/views/IncomeDetailsPage.vue'),
+                        },
+                        {
+                            path: 'projections',
+                            name: 'finance-projections',
+                            component: () =>
+                                import('@/modules/finance/views/IncomeProjectionsPage.vue'),
+                        },
+                        {
+                            path: 'expenses',
+                            name: 'finance-expenses',
+                            component: () =>
+                                import('@/modules/finance/views/ExpenseTrackerPage.vue'),
+                        },
+                    ],
+                },
+                {
+                    path: 'well-being',
+                    name: 'wellbeing',
+                    redirect: { name: 'wellbeing-mood' },
+                    children: [
+                        {
+                            path: 'mood',
+                            name: 'wellbeing-mood',
+                            component: () =>
+                                import('@/modules/wellbeing/views/MoodTrackerPage.vue'),
+                        },
+                        {
+                            path: 'notes',
+                            name: 'wellbeing-notes',
+                            component: () =>
+                                import('@/modules/wellbeing/views/MoodNotesPage.vue'),
+                        },
+                        {
+                            path: 'questions',
+                            name: 'wellbeing-questions',
+                            component: () =>
+                                import('@/modules/wellbeing/views/AdaptiveQuestionsPage.vue'),
+                        },
+                        {
+                            path: 'check-ins',
+                            name: 'wellbeing-checkins',
+                            component: () =>
+                                import('@/modules/wellbeing/views/CheckInsPage.vue'),
+                        },
+                    ],
+                },
+                {
+                    path: 'calendar',
+                    name: 'calendar',
+                    component: () => import('@/modules/calendar/views/CalendarPage.vue'),
+                },
+                {
+                    path: 'statistics',
+                    name: 'statistics',
+                    component: () => import('@/modules/reports/views/StatisticsPage.vue'),
+                },
+                {
+                    path: 'settings',
+                    name: 'settings',
+                    component: () => import('@/modules/users/views/SettingsPage.vue'),
+                },
+                {
+                    path: 'admin',
+                    redirect: { name: 'admin-overview' },
+                    meta: { requiresAdmin: true },
+                    children: [
+                        {
+                            path: 'overview',
+                            name: 'admin-overview',
+                            component: () =>
+                                import('@/modules/reports/views/AdminOverviewPage.vue'),
+                        },
+                        {
+                            path: 'users',
+                            name: 'admin-users',
+                            component: () => import('@/modules/users/views/AdminUsersPage.vue'),
+                        },
+                        {
+                            path: 'activity-reports',
+                            name: 'admin-activity-reports',
+                            component: () =>
+                                import('@/modules/reports/views/AdminActivityReportsPage.vue'),
+                        },
+                        {
+                            path: 'user-reports',
+                            name: 'admin-user-reports',
+                            component: () =>
+                                import('@/modules/reports/views/AdminUserReportsPage.vue'),
+                        },
+                        {
+                            path: 'audit-logs',
+                            name: 'admin-audit-logs',
+                            component: () =>
+                                import('@/modules/reports/views/AdminAuditLogsPage.vue'),
+                        },
+                        {
+                            path: 'settings',
+                            name: 'admin-settings',
+                            component: () =>
+                                import('@/modules/users/views/AdminSettingsPage.vue'),
+                        },
+                    ],
+                },
+                {
                     path: 'onboarding',
                     name: 'onboarding',
                     component: () => import('@/modules/planner/onboarding/views/OnboardingPage.vue'),
@@ -125,11 +244,21 @@ router.beforeEach(async (to) => {
     }
 
     if (to.name === 'onboarding' && !auth.needsOnboarding) {
-        return { name: auth.isAuthenticated ? 'dashboard' : 'login' };
+        return {
+            name: auth.isAuthenticated ? (auth.isAdmin ? 'admin-overview' : 'dashboard') : 'login',
+        };
     }
 
     if (to.meta.guestOnly && auth.isAuthenticated) {
+        return { name: auth.isAdmin ? 'admin-overview' : 'dashboard' };
+    }
+
+    if (to.meta.requiresAdmin && auth.isAuthenticated && !auth.isAdmin) {
         return { name: 'dashboard' };
+    }
+
+    if (to.name === 'dashboard' && auth.isAdmin) {
+        return { name: 'admin-overview' };
     }
 
     return true;

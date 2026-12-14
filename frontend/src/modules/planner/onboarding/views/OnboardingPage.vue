@@ -139,7 +139,7 @@ async function goToDashboard(): Promise<void> {
             >
                 <span
                     class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold"
-                    :class="index <= step ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-500'"
+                    :class="index <= step ? 'wnb-badge-primary' : 'wnb-badge-neutral'"
                 >
                     {{ index + 1 }}
                 </span>

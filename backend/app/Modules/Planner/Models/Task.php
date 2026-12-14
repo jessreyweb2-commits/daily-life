@@ -10,6 +10,8 @@ class Task extends Model
 {
     use BelongsToUser;
 
+    protected $table = 'dp_tasks';
+
     /**
      * @var list<string>
      */

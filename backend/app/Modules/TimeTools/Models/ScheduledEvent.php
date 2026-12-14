@@ -9,6 +9,8 @@ class ScheduledEvent extends Model
 {
     use BelongsToUser;
 
+    protected $table = 'dp_scheduled_events';
+
     /**
      * @var list<string>
      */

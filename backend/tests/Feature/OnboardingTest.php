@@ -30,7 +30,7 @@ class OnboardingTest extends TestCase
             ->assertJsonPath('data.timezone', 'Asia/Manila')
             ->assertJsonPath('data.onboarding_completed_at', fn ($value) => is_string($value));
 
-        $this->assertDatabaseHas('users', [
+        $this->assertDatabaseHas('dp_users', [
             'id' => $user->id,
             'name' => 'Jane Planner',
             'timezone' => 'Asia/Manila',
@@ -95,7 +95,7 @@ class OnboardingTest extends TestCase
 
         $this->assertSame(1, User::count());
         $this->assertSame('user', $user->role->value);
-        $this->assertDatabaseMissing('users', [
+        $this->assertDatabaseMissing('dp_users', [
             'id' => 999,
             'name' => 'Jane Planner',
         ]);

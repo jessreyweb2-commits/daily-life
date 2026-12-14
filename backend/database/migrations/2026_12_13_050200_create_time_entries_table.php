@@ -8,9 +8,9 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('time_entries', function (Blueprint $table) {
+        Schema::create('dp_time_entries', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('user_id')->constrained('dp_users')->cascadeOnDelete();
             $table->string('title');
             $table->date('entry_date');
             $table->unsignedSmallInteger('minutes');
@@ -22,6 +22,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('time_entries');
+        Schema::dropIfExists('dp_time_entries');
     }
 };

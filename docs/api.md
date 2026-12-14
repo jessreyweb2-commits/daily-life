@@ -136,6 +136,43 @@ Requires `auth:sanctum` and `role:user`.
 | GET | `/api/v1/motivation/quotes` | optional `?favorites=1` | C03; lists recent 20 daily quotes |
 | PUT / PATCH | `/api/v1/motivation/quotes/{dailyQuote}` | `is_favorite` | C03; toggles favorite on owned daily quote |
 
+### Finance — Income & Expenses (D01–D04)
+
+Requires `auth:sanctum` and `role:user`. All Finance records are strictly private to the owning user.
+
+| Method | Path | Body / Query | Notes |
+| --- | --- | --- | --- |
+| GET | `/api/v1/finance/income-sources` | optional `?active=1\|0` | D01; lists user's income sources |
+| POST | `/api/v1/finance/income-sources` | `name`, `type`, `amount`, `frequency`, optional `currency`, `is_active`, `start_date`, `end_date`, and D02 fields | D01; creates income source (`201`) |
+| PUT / PATCH | `/api/v1/finance/income-sources/{incomeSource}` | optional income source fields | D01; updates owned income source |
+| PUT / PATCH | `/api/v1/finance/income-sources/{incomeSource}/details` | optional `payer_name`, `payment_method`, `pay_day`, `tax_rate`, `notes`, `custom_fields` | D02; updates custom income details |
+| DELETE | `/api/v1/finance/income-sources/{incomeSource}` | – | D01; deletes owned income source (`204`) |
+| GET | `/api/v1/finance/income-projection` | optional `?months=1..12&currency=USD` | D03; calculates recurring gross/net, annual, and month-by-month projections |
+| GET | `/api/v1/finance/expenses` | optional `?month=Y-m`, `?date=Y-m-d`, `?category=...`, `?all=1` | D04; lists expenses + `meta.totals_by_currency` and `meta.category_totals` |
+| POST | `/api/v1/finance/expenses` | `title`, `category`, `amount`, optional `currency`, `expense_date`, `payment_method`, `notes` | D04; logs manual expense (`201`) |
+| PUT / PATCH | `/api/v1/finance/expenses/{expense}` | optional expense fields | D04; updates owned expense |
+| DELETE | `/api/v1/finance/expenses/{expense}` | – | D04; deletes owned expense (`204`) |
+
+### Personal Well-being — Mood & Check-ins (E01–E04)
+
+Requires `auth:sanctum` and `role:user`. All Well-being records are strictly private to the owning user.
+
+| Method | Path | Body / Query | Notes |
+| --- | --- | --- | --- |
+| GET | `/api/v1/well-being/mood-entries` | optional `?date=Y-m-d`, `?month=Y-m`, `?mood=...`, `?with_notes=1` | E01; lists mood entries + `meta.average_score`, `meta.mood_counts`, `meta.latest_mood` |
+| POST | `/api/v1/well-being/mood-entries` | `mood`, optional `entry_date`, `energy_level`, `stress_level`, `tags`, `notes` | E01; logs a mood entry (`201`) |
+| PUT / PATCH | `/api/v1/well-being/mood-entries/{moodEntry}` | optional mood entry fields | E01; updates owned mood entry |
+| PUT / PATCH | `/api/v1/well-being/mood-entries/{moodEntry}/notes` | `notes` (nullable, max 5000) | E02; updates or clears mood notes |
+| DELETE | `/api/v1/well-being/mood-entries/{moodEntry}` | – | E01; deletes owned mood entry (`204`) |
+| GET | `/api/v1/well-being/adaptive-questions` | optional `?mood=...` | E03; lists reflections + `meta.time_of_day` and `meta.recommended_mood` |
+| POST | `/api/v1/well-being/adaptive-questions/prompt` | optional `mood`, `answer` | E03; generates mood- and time-adaptive question (`201`) |
+| PUT / PATCH | `/api/v1/well-being/adaptive-questions/{moodReflection}` | `answer` (nullable, max 5000) | E03; saves or updates reflection answer |
+| DELETE | `/api/v1/well-being/adaptive-questions/{moodReflection}` | – | E03; deletes owned reflection (`204`) |
+| GET | `/api/v1/well-being/check-ins` | – | E04; lists scheduled check-ins + timezone/weekday `meta` |
+| POST | `/api/v1/well-being/check-ins` | `title`, `check_in_time` (`H:i`), optional `days_of_week`, `prompt_note`, `enabled` | E04; schedules check-in (`201`) |
+| PUT / PATCH | `/api/v1/well-being/check-ins/{wellBeingCheckIn}` | optional fields or `mark_completed: true` | E04; updates or completes check-in |
+| DELETE | `/api/v1/well-being/check-ins/{wellBeingCheckIn}` | – | E04; deletes owned check-in (`204`) |
+
 ## User Resource
 
 Successful auth and onboarding responses return:
@@ -200,8 +237,8 @@ These endpoints are **not implemented yet**, except for the A01 and A02 planner 
 | Daily planning | `/api/v1/planner/...` (A01–A07 implemented) |
 | Time tools | `/api/v1/time-tools/...` (B01–B03 implemented) |
 | Motivation | `/api/v1/motivation/...` (C01–C03 implemented) |
-| Finance | `/api/v1/finance/...` |
-| Well-being | `/api/v1/well-being/...` |
+| Finance | `/api/v1/finance/...` (D01–D04 implemented) |
+| Well-being | `/api/v1/well-being/...` (E01–E04 implemented) |
 | Admin reporting | `/api/v1/admin/...` (read-only, role protected) |
 
 Naming rules:

@@ -9,6 +9,8 @@ class PomodoroSession extends Model
 {
     use BelongsToUser;
 
+    protected $table = 'dp_pomodoro_sessions';
+
     /**
      * @var list<string>
      */

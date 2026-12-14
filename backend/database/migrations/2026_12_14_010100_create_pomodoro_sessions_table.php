@@ -8,9 +8,9 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('pomodoro_sessions', function (Blueprint $table) {
+        Schema::create('dp_pomodoro_sessions', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('user_id')->constrained('dp_users')->cascadeOnDelete();
             $table->string('label');
             $table->string('mode', 16)->default('focus');
             $table->unsignedSmallInteger('focus_minutes')->default(25);
@@ -28,6 +28,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('pomodoro_sessions');
+        Schema::dropIfExists('dp_pomodoro_sessions');
     }
 };

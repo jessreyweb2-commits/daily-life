@@ -3,8 +3,11 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import AppState from '@/shared/components/ui/AppState.vue';
 import BaseButton from '@/shared/components/ui/BaseButton.vue';
 import BaseInput from '@/shared/components/ui/BaseInput.vue';
+import PageHeader from '@/shared/components/ui/PageHeader.vue';
+import StatusBadge from '@/shared/components/ui/StatusBadge.vue';
 import { useApiError } from '@/shared/composables/useApiError';
 import { useAuthStore } from '@/modules/auth/stores/auth';
+import PlannerTabs from '@/modules/planner/components/PlannerTabs.vue';
 import { dailyPlanService } from '@/modules/planner/daily-plan/services/dailyPlanService';
 import type {
     DailyPlan,
@@ -12,11 +15,16 @@ import type {
     DailyPlanItem,
     DailyPlanItemPayload,
 } from '@/modules/planner/daily-plan/types';
+import { taskService } from '@/modules/planner/tasks/services/taskService';
+import type { Task } from '@/modules/planner/tasks/types';
 import {
     formatCalendarDate,
     formatClockTime,
     formatDateTimeInTimezone,
+    todayDateInTimezone,
 } from '@/modules/planner/utils/dateFormat';
+import { schedulerService } from '@/modules/time-tools/services/timeToolsService';
+import type { ScheduledEvent } from '@/modules/time-tools/types';
 
 const auth = useAuthStore();
 const { error, setError, clearError } = useApiError();
@@ -28,11 +36,14 @@ const {
 } = useApiError();
 
 const plan = ref<DailyPlan | null>(null);
+const todayTasks = ref<Task[]>([]);
+const upcomingEvents = ref<ScheduledEvent[]>([]);
 const loading = ref(true);
 const showAddForm = ref(false);
 const saving = ref(false);
 const deletingId = ref<number | null>(null);
 const editingId = ref<number | null>(null);
+const busyTaskId = ref<number | null>(null);
 
 const categoryOptions: { value: DailyPlanCategory; label: string }[] = [
     { value: 'routine', label: 'Routine' },
@@ -42,40 +53,12 @@ const categoryOptions: { value: DailyPlanCategory; label: string }[] = [
     { value: 'review', label: 'Review' },
 ];
 
-const categoryStyles: Record<
-    DailyPlanCategory,
-    { label: string; badge: string; dot: string; border: string }
-> = {
-    routine: {
-        label: 'Routine',
-        badge: 'bg-sky-100 text-sky-700',
-        dot: 'bg-sky-500',
-        border: 'border-l-sky-400',
-    },
-    focus: {
-        label: 'Focus',
-        badge: 'bg-indigo-100 text-indigo-700',
-        dot: 'bg-indigo-500',
-        border: 'border-l-indigo-500',
-    },
-    break: {
-        label: 'Break',
-        badge: 'bg-emerald-100 text-emerald-700',
-        dot: 'bg-emerald-500',
-        border: 'border-l-emerald-400',
-    },
-    meal: {
-        label: 'Meal',
-        badge: 'bg-amber-100 text-amber-800',
-        dot: 'bg-amber-500',
-        border: 'border-l-amber-400',
-    },
-    review: {
-        label: 'Review',
-        badge: 'bg-violet-100 text-violet-700',
-        dot: 'bg-violet-500',
-        border: 'border-l-violet-400',
-    },
+const categoryTone: Record<DailyPlanCategory, 'neutral' | 'primary' | 'success' | 'warning'> = {
+    routine: 'neutral',
+    focus: 'primary',
+    break: 'success',
+    meal: 'warning',
+    review: 'neutral',
 };
 
 const addForm = reactive({
@@ -84,6 +67,14 @@ const addForm = reactive({
     category: 'focus' as DailyPlanCategory,
     start_time: '17:00',
     end_time: '18:00',
+});
+
+const quickForm = reactive({
+    title: '',
+    description: '',
+    category: 'routine' as DailyPlanCategory,
+    start_time: '18:00',
+    end_time: '18:30',
 });
 
 const editForm = reactive({
@@ -149,7 +140,25 @@ async function loadPlan(): Promise<void> {
     clearError();
 
     try {
-        plan.value = await dailyPlanService.today();
+        const [planData, taskResult, eventResult] = await Promise.allSettled([
+            dailyPlanService.today(),
+            taskService.list(todayDateInTimezone(auth.user?.timezone)),
+            schedulerService.list(),
+        ]);
+
+        if (planData.status === 'fulfilled') {
+            plan.value = planData.value;
+        } else {
+            throw planData.reason;
+        }
+
+        if (taskResult.status === 'fulfilled') {
+            todayTasks.value = taskResult.value;
+        }
+
+        if (eventResult.status === 'fulfilled') {
+            upcomingEvents.value = eventResult.value.slice(0, 4);
+        }
     } catch (cause) {
         setError(cause);
     } finally {
@@ -165,6 +174,21 @@ async function submitAdd(): Promise<void> {
         plan.value = await dailyPlanService.addItem(buildPayload(addForm));
         resetAddForm();
         showAddForm.value = false;
+    } catch (cause) {
+        setMutationError(cause);
+    } finally {
+        saving.value = false;
+    }
+}
+
+async function submitQuickAdd(): Promise<void> {
+    saving.value = true;
+    clearMutationError();
+
+    try {
+        plan.value = await dailyPlanService.addItem(buildPayload(quickForm));
+        quickForm.title = '';
+        quickForm.description = '';
     } catch (cause) {
         setMutationError(cause);
     } finally {
@@ -203,6 +227,19 @@ async function removeItem(itemId: number): Promise<void> {
     }
 }
 
+async function toggleTask(task: Task): Promise<void> {
+    busyTaskId.value = task.id;
+
+    try {
+        const updated = await taskService.update(task.id, { completed: !task.completed });
+        todayTasks.value = todayTasks.value.map((item) =>
+            item.id === updated.id ? updated : item,
+        );
+    } finally {
+        busyTaskId.value = null;
+    }
+}
+
 onMounted(() => {
     if (auth.isAdmin) {
         loading.value = false;
@@ -216,41 +253,37 @@ onMounted(() => {
 
 <template>
     <div class="space-y-6">
-        <header class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                <div class="space-y-2">
-                    <p class="text-sm font-medium text-indigo-600">
-                        A02 Automatic Daily Planner · A03 Personalized Schedule
-                    </p>
-                    <h1 class="text-2xl font-bold text-slate-900 sm:text-3xl">Your plan for today</h1>
-                    <p class="max-w-2xl text-sm text-slate-500">
-                        Each local day starts with a balanced template. Add, adjust, or remove time
-                        blocks to personalize your schedule.
-                    </p>
-                </div>
+        <PlannerTabs v-if="!auth.isAdmin" />
 
-                <div class="flex flex-wrap items-center gap-2 sm:justify-end">
-                    <span
-                        v-if="plan"
-                        class="inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600"
-                    >
-                        {{ plan.timezone }}
-                    </span>
-
-                    <BaseButton v-if="plan && !auth.isAdmin" @click="openAddForm">
-                        {{ showAddForm ? 'Close form' : 'Add time block' }}
-                    </BaseButton>
-                </div>
-            </div>
-
-            <p v-if="plan" class="mt-4 text-sm font-semibold text-slate-700">{{ planDate }}</p>
-        </header>
+        <PageHeader
+            eyebrow="A02 Automatic Daily Planner · A03 Personalized Schedule"
+            title="My Planner"
+            :subtitle="plan ? `${planDate} · ${plan.timezone}` : 'Daily schedule and priority blocks'"
+        >
+            <template #actions>
+                <RouterLink
+                    v-if="!auth.isAdmin"
+                    :to="{ name: 'calendar' }"
+                    class="inline-flex items-center rounded-lg border px-3.5 py-2 text-sm font-semibold shadow-sm transition hover:opacity-85"
+                    style="
+                        background-color: var(--wnb-surface);
+                        border-color: var(--wnb-border);
+                        color: var(--wnb-text);
+                    "
+                >
+                    Month & Week Calendar
+                </RouterLink>
+                <BaseButton v-if="plan && !auth.isAdmin" @click="openAddForm">
+                    {{ showAddForm ? 'Close form' : '+ Add Activity' }}
+                </BaseButton>
+            </template>
+        </PageHeader>
 
         <AppState
             v-if="auth.isAdmin"
             variant="empty"
             title="Personal planning is for user accounts"
-            message="Administrator accounts review reports and do not generate personal planner records."
+            message="Administrator accounts do not generate or edit personal planner records."
         />
 
         <AppState
@@ -277,12 +310,11 @@ onMounted(() => {
                 :message="mutationError.message"
             />
 
-            <section
-                v-if="showAddForm"
-                class="rounded-2xl border border-indigo-200 bg-white p-5 shadow-sm sm:p-6"
-            >
-                <h2 class="text-base font-semibold text-slate-900">Add a schedule block</h2>
-                <p class="mt-1 text-sm text-slate-500">
+            <section v-if="showAddForm" class="wnb-card p-5 sm:p-6">
+                <h2 class="text-base font-semibold" style="color: var(--wnb-text)">
+                    Add a schedule block
+                </h2>
+                <p class="mt-1 text-sm" style="color: var(--wnb-text-muted)">
                     Blocks are automatically ordered by start time.
                 </p>
 
@@ -297,10 +329,12 @@ onMounted(() => {
                         />
 
                         <div class="space-y-1.5">
-                            <label class="block text-sm font-medium text-slate-700">Category</label>
+                            <label class="block text-sm font-medium" style="color: var(--wnb-text)">
+                                Category
+                            </label>
                             <select
                                 v-model="addForm.category"
-                                class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30"
+                                class="wnb-input block w-full px-3 py-2 text-sm shadow-sm"
                             >
                                 <option
                                     v-for="option in categoryOptions"
@@ -310,7 +344,7 @@ onMounted(() => {
                                     {{ option.label }}
                                 </option>
                             </select>
-                            <p v-if="fieldError('category')" class="text-sm text-rose-600">
+                            <p v-if="fieldError('category')" class="text-sm" style="color: var(--wnb-error-fg)">
                                 {{ fieldError('category') }}
                             </p>
                         </div>
@@ -333,18 +367,15 @@ onMounted(() => {
                     </div>
 
                     <div class="space-y-1.5">
-                        <label class="block text-sm font-medium text-slate-700">
+                        <label class="block text-sm font-medium" style="color: var(--wnb-text)">
                             Description (optional)
                         </label>
                         <textarea
                             v-model="addForm.description"
                             rows="2"
                             placeholder="What do you want to focus on during this block?"
-                            class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30"
+                            class="wnb-input block w-full px-3 py-2 text-sm shadow-sm"
                         />
-                        <p v-if="fieldError('description')" class="text-sm text-rose-600">
-                            {{ fieldError('description') }}
-                        </p>
                     </div>
 
                     <div class="flex flex-wrap justify-end gap-2">
@@ -356,160 +387,292 @@ onMounted(() => {
                 </form>
             </section>
 
-            <AppState
-                v-if="plan.items.length === 0"
-                variant="empty"
-                title="No plan blocks left"
-                message="Add a custom time block to rebuild today's schedule."
-            >
-                <BaseButton class="mt-3" @click="openAddForm">Add time block</BaseButton>
-            </AppState>
-
-            <section v-else class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
-                    <div>
-                        <h2 class="text-lg font-semibold text-slate-900">Today's timeline</h2>
-                        <p class="text-sm text-slate-500">
-                            {{ plan.items.length }} blocks ·
-                            {{ plan.personalized_at ? 'personalized' : 'generated automatically' }}
-                        </p>
-                    </div>
-
-                    <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                        <span
-                            v-if="personalizedAt"
-                            class="rounded-full bg-indigo-50 px-2.5 py-1 font-medium text-indigo-700"
-                        >
-                            Personalized {{ personalizedAt }}
-                        </span>
-                        <span v-else-if="generatedAt">Generated {{ generatedAt }}</span>
-                    </div>
-                </div>
-
-                <ol class="mt-4 space-y-3">
-                    <li
-                        v-for="item in plan.items"
-                        :key="item.id"
-                        class="rounded-xl border border-slate-200 border-l-4 bg-slate-50/60 p-4"
-                        :class="categoryStyles[item.category].border"
+            <div class="grid gap-6 lg:grid-cols-[1.55fr_1fr]">
+                <!-- Left: Daily Schedule Timeline -->
+                <section class="wnb-card p-5 sm:p-6">
+                    <div
+                        class="flex flex-wrap items-center justify-between gap-3 border-b pb-4"
+                        style="border-color: var(--wnb-border)"
                     >
-                        <form
-                            v-if="editingId === item.id"
-                            class="space-y-4"
-                            @submit.prevent="submitEdit(item.id)"
+                        <div>
+                            <h2 class="text-base font-semibold" style="color: var(--wnb-text)">
+                                Daily Schedule
+                            </h2>
+                            <p class="text-xs" style="color: var(--wnb-text-muted)">
+                                {{ plan.items.length }} blocks ·
+                                {{
+                                    personalizedAt
+                                        ? `Personalized ${personalizedAt}`
+                                        : `Generated ${generatedAt}`
+                                }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <AppState
+                        v-if="plan.items.length === 0"
+                        class="mt-4"
+                        variant="empty"
+                        title="No plan blocks left"
+                        message="Add a custom time block to rebuild today's schedule."
+                    />
+
+                    <ol v-else class="mt-4 space-y-3">
+                        <li
+                            v-for="item in plan.items"
+                            :key="item.id"
+                            class="rounded-xl border p-4"
+                            style="background-color: var(--wnb-bg); border-color: var(--wnb-border)"
                         >
-                            <div class="grid gap-4 sm:grid-cols-2">
-                                <BaseInput
-                                    v-model="editForm.title"
-                                    label="Block title"
-                                    :error="fieldError('title')"
-                                    required
-                                />
+                            <form
+                                v-if="editingId === item.id"
+                                class="space-y-4"
+                                @submit.prevent="submitEdit(item.id)"
+                            >
+                                <div class="grid gap-3 sm:grid-cols-2">
+                                    <BaseInput
+                                        v-model="editForm.title"
+                                        label="Block title"
+                                        :error="fieldError('title')"
+                                        required
+                                    />
+
+                                    <div class="space-y-1.5">
+                                        <label class="block text-sm font-medium" style="color: var(--wnb-text)">
+                                            Category
+                                        </label>
+                                        <select
+                                            v-model="editForm.category"
+                                            class="wnb-input block w-full px-3 py-2 text-sm"
+                                        >
+                                            <option
+                                                v-for="option in categoryOptions"
+                                                :key="option.value"
+                                                :value="option.value"
+                                            >
+                                                {{ option.label }}
+                                            </option>
+                                        </select>
+                                    </div>
+
+                                    <BaseInput
+                                        v-model="editForm.start_time"
+                                        label="Start time"
+                                        type="time"
+                                        required
+                                    />
+
+                                    <BaseInput
+                                        v-model="editForm.end_time"
+                                        label="End time"
+                                        type="time"
+                                        required
+                                    />
+                                </div>
 
                                 <div class="space-y-1.5">
-                                    <label class="block text-sm font-medium text-slate-700">
-                                        Category
+                                    <label class="block text-sm font-medium" style="color: var(--wnb-text)">
+                                        Description (optional)
                                     </label>
-                                    <select
-                                        v-model="editForm.category"
-                                        class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30"
-                                    >
-                                        <option
-                                            v-for="option in categoryOptions"
-                                            :key="option.value"
-                                            :value="option.value"
-                                        >
-                                            {{ option.label }}
-                                        </option>
-                                    </select>
+                                    <textarea
+                                        v-model="editForm.description"
+                                        rows="2"
+                                        class="wnb-input block w-full px-3 py-2 text-sm"
+                                    />
                                 </div>
 
-                                <BaseInput
-                                    v-model="editForm.start_time"
-                                    label="Start time"
-                                    type="time"
-                                    :error="fieldError('start_time')"
-                                    required
-                                />
+                                <div class="flex flex-wrap justify-end gap-2">
+                                    <BaseButton variant="secondary" @click="cancelEdit">
+                                        Cancel
+                                    </BaseButton>
+                                    <BaseButton type="submit" :loading="saving">
+                                        Save changes
+                                    </BaseButton>
+                                </div>
+                            </form>
 
-                                <BaseInput
-                                    v-model="editForm.end_time"
-                                    label="End time"
-                                    type="time"
-                                    :error="fieldError('end_time')"
-                                    required
-                                />
-                            </div>
-
-                            <div class="space-y-1.5">
-                                <label class="block text-sm font-medium text-slate-700">
-                                    Description (optional)
-                                </label>
-                                <textarea
-                                    v-model="editForm.description"
-                                    rows="2"
-                                    class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30"
-                                />
-                            </div>
-
-                            <div class="flex flex-wrap justify-end gap-2">
-                                <BaseButton variant="secondary" @click="cancelEdit">
-                                    Cancel
-                                </BaseButton>
-                                <BaseButton type="submit" :loading="saving">Save changes</BaseButton>
-                            </div>
-                        </form>
-
-                        <div v-else class="sm:grid sm:grid-cols-[9rem_1fr_auto] sm:items-start sm:gap-4">
-                            <div class="flex items-center gap-2 sm:block">
-                                <span
-                                    class="h-2.5 w-2.5 rounded-full sm:hidden"
-                                    :class="categoryStyles[item.category].dot"
-                                />
-                                <p class="text-sm font-semibold text-slate-900">
-                                    {{ formatClockTime(item.start_time) }} –
-                                    {{ formatClockTime(item.end_time) }}
-                                </p>
-                            </div>
-
-                            <div class="mt-2 sm:mt-0">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <h3 class="text-sm font-semibold text-slate-900">
+                            <div
+                                v-else
+                                class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"
+                            >
+                                <div class="min-w-0 space-y-1">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="font-mono text-xs font-semibold" style="color: var(--wnb-text-muted)">
+                                            {{ formatClockTime(item.start_time) }} –
+                                            {{ formatClockTime(item.end_time) }}
+                                        </span>
+                                        <StatusBadge :tone="categoryTone[item.category]">
+                                            {{ item.category }}
+                                        </StatusBadge>
+                                    </div>
+                                    <h3 class="text-sm font-semibold" style="color: var(--wnb-text)">
                                         {{ item.title }}
                                     </h3>
-                                    <span
-                                        class="rounded-full px-2 py-0.5 text-xs font-semibold"
-                                        :class="categoryStyles[item.category].badge"
+                                    <p
+                                        v-if="item.description"
+                                        class="text-xs"
+                                        style="color: var(--wnb-text-muted)"
                                     >
-                                        {{ categoryStyles[item.category].label }}
-                                    </span>
+                                        {{ item.description }}
+                                    </p>
                                 </div>
-                                <p v-if="item.description" class="mt-1 text-sm text-slate-600">
-                                    {{ item.description }}
-                                </p>
-                            </div>
 
-                            <div class="mt-3 flex flex-wrap gap-2 sm:mt-0">
-                                <button
-                                    type="button"
-                                    class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
-                                    @click="startEdit(item)"
-                                >
-                                    Edit
-                                </button>
-                                <button
-                                    type="button"
-                                    :disabled="deletingId === item.id"
-                                    class="rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
-                                    @click="removeItem(item.id)"
-                                >
-                                    {{ deletingId === item.id ? 'Removing…' : 'Delete' }}
-                                </button>
+                                <div class="flex shrink-0 gap-2">
+                                    <BaseButton size="sm" variant="secondary" @click="startEdit(item)">
+                                        Edit
+                                    </BaseButton>
+                                    <BaseButton
+                                        size="sm"
+                                        variant="danger"
+                                        :loading="deletingId === item.id"
+                                        @click="removeItem(item.id)"
+                                    >
+                                        Delete
+                                    </BaseButton>
+                                </div>
                             </div>
+                        </li>
+                    </ol>
+                </section>
+
+                <!-- Right Column: Priority Tasks, Upcoming Events, Quick-Add -->
+                <div class="space-y-6">
+                    <article class="wnb-card p-5">
+                        <div class="flex items-center justify-between gap-2">
+                            <h2 class="text-base font-semibold" style="color: var(--wnb-text)">
+                                Priority Tasks for Today
+                            </h2>
+                            <RouterLink
+                                :to="{ name: 'tasks' }"
+                                class="text-xs font-semibold underline underline-offset-2"
+                                style="color: var(--wnb-text-muted)"
+                            >
+                                Manage
+                            </RouterLink>
                         </div>
-                    </li>
-                </ol>
-            </section>
+
+                        <p v-if="todayTasks.length === 0" class="mt-3 text-sm" style="color: var(--wnb-text-muted)">
+                            No tasks scheduled for today.
+                        </p>
+
+                        <ul v-else class="mt-3 space-y-2.5">
+                            <li
+                                v-for="task in todayTasks.slice(0, 5)"
+                                :key="task.id"
+                                class="flex items-center justify-between gap-2 text-sm"
+                            >
+                                <label class="flex min-w-0 cursor-pointer items-center gap-2.5">
+                                    <input
+                                        type="checkbox"
+                                        :checked="task.completed"
+                                        :disabled="busyTaskId === task.id"
+                                        class="h-4 w-4 shrink-0 rounded border"
+                                        style="accent-color: var(--wnb-primary)"
+                                        @change="toggleTask(task)"
+                                    >
+                                    <span
+                                        class="truncate"
+                                        :class="task.completed && 'line-through opacity-55'"
+                                        style="color: var(--wnb-text)"
+                                    >
+                                        {{ task.title }}
+                                    </span>
+                                </label>
+                                <StatusBadge
+                                    :tone="
+                                        task.priority === 'high'
+                                            ? 'error'
+                                            : task.priority === 'medium'
+                                              ? 'warning'
+                                              : 'neutral'
+                                    "
+                                >
+                                    {{ task.priority }}
+                                </StatusBadge>
+                            </li>
+                        </ul>
+                    </article>
+
+                    <article class="wnb-card p-5">
+                        <div class="flex items-center justify-between gap-2">
+                            <h2 class="text-base font-semibold" style="color: var(--wnb-text)">
+                                Upcoming Events
+                            </h2>
+                            <RouterLink
+                                :to="{ name: 'time-tools-scheduler' }"
+                                class="text-xs font-semibold underline underline-offset-2"
+                                style="color: var(--wnb-text-muted)"
+                            >
+                                Scheduler
+                            </RouterLink>
+                        </div>
+
+                        <p v-if="upcomingEvents.length === 0" class="mt-3 text-sm" style="color: var(--wnb-text-muted)">
+                            No upcoming events scheduled.
+                        </p>
+
+                        <ul v-else class="mt-3 space-y-2">
+                            <li
+                                v-for="ev in upcomingEvents"
+                                :key="ev.id"
+                                class="text-sm"
+                                style="color: var(--wnb-text)"
+                            >
+                                <span class="font-mono text-xs" style="color: var(--wnb-text-muted)">
+                                    {{ ev.scheduled_date }} · {{ formatClockTime(ev.start_time) }}
+                                </span>
+                                <p class="font-medium">{{ ev.title }}</p>
+                            </li>
+                        </ul>
+                    </article>
+
+                    <article class="wnb-card p-5">
+                        <h2 class="text-base font-semibold" style="color: var(--wnb-text)">
+                            Quick-Add Planner Entry
+                        </h2>
+                        <form class="mt-3 space-y-3" @submit.prevent="submitQuickAdd">
+                            <BaseInput
+                                v-model="quickForm.title"
+                                label="Activity"
+                                placeholder="What's on your schedule today?"
+                                required
+                            />
+                            <div class="grid grid-cols-2 gap-2">
+                                <BaseInput
+                                    v-model="quickForm.start_time"
+                                    label="Start"
+                                    type="time"
+                                    required
+                                />
+                                <BaseInput
+                                    v-model="quickForm.end_time"
+                                    label="End"
+                                    type="time"
+                                    required
+                                />
+                            </div>
+                            <div class="space-y-1.5">
+                                <label class="block text-sm font-medium" style="color: var(--wnb-text)">
+                                    Category
+                                </label>
+                                <select
+                                    v-model="quickForm.category"
+                                    class="wnb-input block w-full px-3 py-2 text-sm"
+                                >
+                                    <option
+                                        v-for="option in categoryOptions"
+                                        :key="option.value"
+                                        :value="option.value"
+                                    >
+                                        {{ option.label }}
+                                    </option>
+                                </select>
+                            </div>
+                            <BaseButton type="submit" block :loading="saving">Schedule</BaseButton>
+                        </form>
+                    </article>
+                </div>
+            </div>
         </template>
     </div>
 </template>

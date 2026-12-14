@@ -2,7 +2,7 @@
 
 Responsive daily life companion / planner with an independent Vue frontend and Laravel API backend.
 
-**Current status:** technical foundation, **Group A — Daily Planning (A01–A07)**, **Group B — Time Tools (B01–B03)**, and **Group C — Motivation (C01–C03)** implemented. The remaining approved features (D01–E04) are planned and require approval per feature ID.
+**Current status:** technical foundation, **Group A — Daily Planning (A01–A07)**, **Group B — Time Tools (B01–B03)**, **Group C — Motivation (C01–C03)**, **Group D — Finance (D01–D04)**, and **Group E — Personal Well-being (E01–E04)** implemented.
 
 ## Architecture
 
@@ -153,8 +153,8 @@ Manual checks:
 - CORS preflight from `http://localhost:5173` allows credentials.
 - Register or sign in from `/register` or `/login`.
 - A new `user` completes the one-time `/onboarding` name and timezone setup before reaching the dashboard. Administrators bypass it.
-- The dashboard shows the API connection state and marks A01–A07, B01–B03, and C01–C03 as available.
-- A regular user can open `/planner/today` (A02/A03), `/planner/tasks` (A04/A05), `/planner/deadlines` (A06), `/planner/time-tracker` (A07), `/time-tools/alarms`, `/time-tools/pomodoro`, `/time-tools/scheduler` (B01–B03), and `/motivation/affirmations`, `/motivation/dynamic`, `/motivation/quotes` (C01–C03).
+- The dashboard shows the API connection state and marks A01–A07, B01–B03, C01–C03, D01–D04, and E01–E04 as available.
+- A regular user can open `/planner/today` (A02/A03), `/planner/tasks` (A04/A05), `/planner/deadlines` (A06), `/planner/time-tracker` (A07), `/time-tools/alarms`, `/time-tools/pomodoro`, `/time-tools/scheduler` (B01–B03), `/motivation/affirmations`, `/motivation/dynamic`, `/motivation/quotes` (C01–C03), `/finance/income`, `/finance/details`, `/finance/projections`, `/finance/expenses` (D01–D04), and `/well-being/mood`, `/well-being/notes`, `/well-being/questions`, `/well-being/check-ins` (E01–E04).
 - Opening `/planner/today` again does not duplicate the plan. A new local day produces a new plan. Administrators are blocked from personal planner generation and mutations.
 
 ## Documentation

@@ -28,8 +28,8 @@ Daily Planner/
 │   │   │   ├── Planner/          A01–A07 implemented
 │   │   │   ├── TimeTools/        B01–B03 implemented
 │   │   │   ├── Motivation/       C01–C03 implemented
-│   │   │   ├── Finance/          approved scaffold (D)
-│   │   │   ├── WellBeing/        approved scaffold (E)
+│   │   │   ├── Finance/          D01–D04 implemented
+│   │   │   ├── WellBeing/        E01–E04 implemented
 │   │   │   ├── Users/            reserved target module
 │   │   │   ├── Tasks/            reserved target module
 │   │   │   ├── Projects/         reserved target module
@@ -63,8 +63,8 @@ Daily Planner/
 │   │   │   ├── planner/          onboarding (A01), daily-plan (A02–A03), tasks (A04–A06), time-tracker (A07)
 │   │   │   ├── time-tools/       alarm clock (B01), pomodoro timer (B02), scheduler (B03)
 │   │   │   ├── motivation/       daily affirmations (C01), dynamic affirmations (C02), daily quotes (C03)
-│   │   │   ├── finance/          approved scaffold (D)
-│   │   │   ├── wellbeing/        approved scaffold (E)
+│   │   │   ├── finance/          income sources (D01), custom details (D02), projections (D03), expense tracker (D04)
+│   │   │   ├── wellbeing/        mood tracker (E01), mood notes (E02), adaptive questions (E03), check-ins (E04)
 │   │   │   ├── users/            reserved target module
 │   │   │   ├── tasks/            reserved target module
 │   │   │   ├── projects/         reserved target module

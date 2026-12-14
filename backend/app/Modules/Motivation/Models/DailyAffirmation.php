@@ -9,6 +9,8 @@ class DailyAffirmation extends Model
 {
     use BelongsToUser;
 
+    protected $table = 'dp_daily_affirmations';
+
     /**
      * @var list<string>
      */

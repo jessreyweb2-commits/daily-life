@@ -1,18 +1,245 @@
 @import 'tailwindcss';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Inter', 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, sans-serif,
+        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+:root {
+    color-scheme: light;
+    --wnb-brand-primary: #171717;
+    --wnb-brand-secondary: #ffffff;
+
+    --wnb-neutral-950: #0a0a0a;
+    --wnb-neutral-900: #171717;
+    --wnb-neutral-800: #262626;
+    --wnb-neutral-700: #404040;
+    --wnb-neutral-600: #525252;
+    --wnb-neutral-500: #737373;
+    --wnb-neutral-400: #a3a3a3;
+    --wnb-neutral-300: #d4d4d4;
+    --wnb-neutral-200: #e5e5e5;
+    --wnb-neutral-100: #f5f5f5;
+    --wnb-neutral-50: #fafafa;
+
+    --wnb-bg: #f7f7f7;
+    --wnb-surface: #ffffff;
+    --wnb-elevated: #eeeeee;
+    --wnb-primary: #171717;
+    --wnb-primary-fg: #ffffff;
+    --wnb-secondary: #ffffff;
+    --wnb-text: #171717;
+    --wnb-text-muted: #737373;
+    --wnb-border: #e5e5e5;
+    --wnb-hover: #f5f5f5;
+
+    --wnb-success-fg: #18794e;
+    --wnb-success-bg: #e5f6ee;
+    --wnb-success-border: #a7e3c4;
+
+    --wnb-warning-fg: #a85d08;
+    --wnb-warning-bg: #fff3df;
+    --wnb-warning-border: #f2d29d;
+
+    --wnb-error-fg: #c53030;
+    --wnb-error-bg: #fdecec;
+    --wnb-error-border: #f3b4b4;
+}
+
+:root.dark {
+    color-scheme: dark;
+    --wnb-bg: #111111;
+    --wnb-surface: #1c1c1c;
+    --wnb-elevated: #292929;
+    --wnb-primary: #ffffff;
+    --wnb-primary-fg: #171717;
+    --wnb-secondary: #171717;
+    --wnb-text: #f5f5f5;
+    --wnb-text-muted: #a3a3a3;
+    --wnb-border: #333333;
+    --wnb-hover: #262626;
+
+    --wnb-success-fg: #75d6a6;
+    --wnb-success-bg: #173d30;
+    --wnb-success-border: #28664c;
+
+    --wnb-warning-fg: #ffc477;
+    --wnb-warning-bg: #493116;
+    --wnb-warning-border: #76502a;
+
+    --wnb-error-fg: #ff9299;
+    --wnb-error-bg: #491f28;
+    --wnb-error-border: #75313b;
 }
 
 @layer base {
     body {
-        @apply bg-slate-50 text-slate-900 antialiased;
+        background-color: var(--wnb-bg);
+        color: var(--wnb-text);
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
     }
 
     h1,
     h2,
     h3 {
-        @apply tracking-tight;
+        letter-spacing: -0.02em;
     }
+}
+
+.wnb-card {
+    background-color: var(--wnb-surface);
+    border: 1px solid var(--wnb-border);
+    border-radius: 1rem;
+    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.04);
+}
+
+.wnb-card-elevated {
+    background-color: var(--wnb-elevated);
+    border: 1px solid var(--wnb-border);
+    border-radius: 0.75rem;
+}
+
+.wnb-input {
+    background-color: var(--wnb-surface);
+    color: var(--wnb-text);
+    border: 1px solid var(--wnb-border);
+    border-radius: 0.5rem;
+}
+
+.wnb-input::placeholder {
+    color: var(--wnb-text-muted);
+}
+
+.wnb-input:focus {
+    outline: none;
+    border-color: var(--wnb-primary);
+    box-shadow: 0 0 0 2px rgb(23 23 23 / 0.12);
+}
+
+:root.dark .wnb-input:focus {
+    box-shadow: 0 0 0 2px rgb(255 255 255 / 0.16);
+}
+
+.wnb-badge-success {
+    color: var(--wnb-success-fg);
+    background-color: var(--wnb-success-bg);
+    border: 1px solid var(--wnb-success-border);
+}
+
+.wnb-badge-warning {
+    color: var(--wnb-warning-fg);
+    background-color: var(--wnb-warning-bg);
+    border: 1px solid var(--wnb-warning-border);
+}
+
+.wnb-badge-error {
+    color: var(--wnb-error-fg);
+    background-color: var(--wnb-error-bg);
+    border: 1px solid var(--wnb-error-border);
+}
+
+.wnb-badge-neutral {
+    color: var(--wnb-text-muted);
+    background-color: var(--wnb-elevated);
+    border: 1px solid var(--wnb-border);
+}
+
+.wnb-badge-primary {
+    color: var(--wnb-primary-fg);
+    background-color: var(--wnb-primary);
+    border: 1px solid var(--wnb-primary);
+}
+
+/* Unify existing Tailwind utility classes in sub-views with WhtNBlck theme tokens */
+.wnb-shell .bg-white {
+    background-color: var(--wnb-surface);
+}
+
+.wnb-shell .bg-slate-50,
+.wnb-shell .bg-slate-100 {
+    background-color: var(--wnb-elevated);
+}
+
+.wnb-shell .bg-slate-200 {
+    background-color: var(--wnb-border);
+}
+
+.wnb-shell .text-slate-900,
+.wnb-shell .text-slate-800,
+.wnb-shell .text-slate-700 {
+    color: var(--wnb-text);
+}
+
+.wnb-shell .text-slate-600,
+.wnb-shell .text-slate-500,
+.wnb-shell .text-slate-400 {
+    color: var(--wnb-text-muted);
+}
+
+.wnb-shell .border-slate-200,
+.wnb-shell .border-slate-300,
+.wnb-shell .border-slate-100,
+.wnb-shell .divide-slate-200 > :not(:last-child),
+.wnb-shell .divide-slate-100 > :not(:last-child) {
+    border-color: var(--wnb-border);
+}
+
+.wnb-shell .bg-indigo-600,
+.wnb-shell .hover\:bg-indigo-500:hover,
+.wnb-shell .hover\:bg-indigo-600:hover {
+    background-color: var(--wnb-primary);
+    color: var(--wnb-primary-fg);
+}
+
+.wnb-shell .text-indigo-600,
+.wnb-shell .text-indigo-700,
+.wnb-shell .text-indigo-900 {
+    color: var(--wnb-text);
+}
+
+.wnb-shell .bg-indigo-50,
+.wnb-shell .bg-indigo-100 {
+    background-color: var(--wnb-elevated);
+}
+
+.wnb-shell .border-indigo-100,
+.wnb-shell .border-indigo-200,
+.wnb-shell .border-indigo-500 {
+    border-color: var(--wnb-border);
+}
+
+.wnb-shell .bg-emerald-100 {
+    background-color: var(--wnb-success-bg);
+}
+
+.wnb-shell .text-emerald-700,
+.wnb-shell .text-emerald-800 {
+    color: var(--wnb-success-fg);
+}
+
+.wnb-shell .bg-amber-100 {
+    background-color: var(--wnb-warning-bg);
+}
+
+.wnb-shell .text-amber-800 {
+    color: var(--wnb-warning-fg);
+}
+
+.wnb-shell .bg-rose-100 {
+    background-color: var(--wnb-error-bg);
+}
+
+.wnb-shell .text-rose-700,
+.wnb-shell .text-rose-600 {
+    color: var(--wnb-error-fg);
+}
+
+.wnb-shell select,
+.wnb-shell textarea,
+.wnb-shell input:not([type='checkbox']):not([type='radio']) {
+    background-color: var(--wnb-surface);
+    color: var(--wnb-text);
+    border-color: var(--wnb-border);
 }

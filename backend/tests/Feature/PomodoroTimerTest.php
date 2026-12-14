@@ -83,7 +83,7 @@ class PomodoroTimerTest extends TestCase
             ->assertJsonPath('data.remaining_seconds', 300)
             ->json('data.id');
 
-        $this->assertDatabaseHas('pomodoro_sessions', [
+        $this->assertDatabaseHas('dp_pomodoro_sessions', [
             'id' => $firstId,
             'status' => 'paused',
             'remaining_seconds' => 1440,

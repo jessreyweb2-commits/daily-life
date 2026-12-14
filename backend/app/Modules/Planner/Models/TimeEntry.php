@@ -9,6 +9,8 @@ class TimeEntry extends Model
 {
     use BelongsToUser;
 
+    protected $table = 'dp_time_entries';
+
     /**
      * @var list<string>
      */

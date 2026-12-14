@@ -1,6 +1,6 @@
 # Approved Feature Scope
 
-Status: **in progress**. Groups **A — Daily Planning (A01–A07)**, **B — Time Tools (B01–B03)**, and **C — Motivation (C01–C03)** are implemented; Finance (D) and Personal Well-being (E) remain planned.
+Status: **complete for approved scope (A01–E04)**. Groups **A — Daily Planning (A01–A07)**, **B — Time Tools (B01–B03)**, **C — Motivation (C01–C03)**, **D — Finance (D01–D04)**, and **E — Personal Well-being (E01–E04)** are implemented.
 
 ## A — Daily Planning
 
@@ -60,23 +60,39 @@ Status: **in progress**. Groups **A — Daily Planning (A01–A07)**, **B — Ti
 
 | ID | Feature | Status |
 | --- | --- | --- |
-| D01 | Income Source Management | Planned |
-| D02 | Custom Income Details | Planned |
-| D03 | Automatic Income Projection | Planned |
-| D04 | Manual Expense Tracker | Planned |
+| D01 | Income Source Management | Implemented |
+| D02 | Custom Income Details | Implemented |
+| D03 | Automatic Income Projection | Implemented |
+| D04 | Manual Expense Tracker | Implemented |
 
-Finance records are private. Server-side authorization must protect them; administrators may read aggregated reporting data only where explicitly approved, never manage personal records.
+**D01 implemented scope:** authenticated regular users can create, list (all or active-only), edit, pause/activate, and delete personal income sources (`name`, `type`, `amount`, `currency`, `frequency`, optional `start_date`/`end_date`).
+
+**D02 implemented scope:** authenticated regular users can attach and update custom income metadata per source (`payer_name`, `payment_method`, `pay_day`, `tax_rate`, `notes`, and up to 20 custom `{ label, value }` fields) via a dedicated `/api/v1/finance/income-sources/{incomeSource}/details` endpoint and UI editor.
+
+**D03 implemented scope:** authenticated regular users receive server-computed automatic income projections (`GET /api/v1/finance/income-projection`) in their stored IANA timezone across a configurable 1–12 month horizon, including monthly/annual gross and net-after-tax run-rates, active source breakdowns, multi-currency totals, start/end date bounds, and scheduled one-time payouts.
+
+**D04 implemented scope:** authenticated regular users can log, filter (by month, specific date, category, or recent all), edit, and delete manual expenses (`title`, `category`, `amount`, `currency`, `expense_date`, optional `payment_method` and `notes`) with server-computed totals per currency and category.
+
+Finance records are strictly private: server-side ownership policies (`IncomeSourcePolicy`, `ExpensePolicy`) and `role:user` route middleware deny administrator read and write access as well as cross-user access.
 
 ## E — Personal Well-being
 
 | ID | Feature | Status |
 | --- | --- | --- |
-| E01 | Daily Mood Tracker | Planned |
-| E02 | Mood Notes | Planned |
-| E03 | Adaptive Mood Questions | Planned |
-| E04 | Scheduled Check-ins | Planned |
+| E01 | Daily Mood Tracker | Implemented |
+| E02 | Mood Notes | Implemented |
+| E03 | Adaptive Mood Questions | Implemented |
+| E04 | Scheduled Check-ins | Implemented |
 
-Mood and mood-note data is private. Server-side authorization must prevent unrestricted administrator access.
+**E01 implemented scope:** authenticated regular users can log, filter (by date or mood), edit, and delete daily mood entries (`mood`: `great|good|okay|low|stressed`, derived 1–5 `mood_score`, optional `energy_level`, `stress_level`, `tags`, and `notes`) in their stored IANA timezone with server-computed average mood scores and counts.
+
+**E02 implemented scope:** authenticated regular users can view, filter (`with_notes`), save, update, and clear mood notes via a dedicated `/api/v1/well-being/mood-entries/{moodEntry}/notes` endpoint and UI editor.
+
+**E03 implemented scope:** authenticated regular users receive adaptive reflective prompts keyed by their latest or chosen mood and local time of day (`morning`, `afternoon`, `evening`), and can save, edit, and delete reflection answers.
+
+**E04 implemented scope:** authenticated regular users can schedule recurring daily or weekday check-ins (`title`, `check_in_time`, `days_of_week`, optional `prompt_note`, `enabled`), toggle active state, and mark check-ins completed (`last_checked_in_at` / `checked_in_today`).
+
+Mood, mood-note, reflection, and check-in data is strictly private: server-side ownership policies (`MoodEntryPolicy`, `MoodReflectionPolicy`, `WellBeingCheckInPolicy`) and `role:user` route middleware deny administrator read and write access as well as cross-user access.
 
 ## Explicitly Deferred
 

@@ -30,7 +30,7 @@ const inputId = props.id ?? fallbackId;
 
 <template>
     <div class="space-y-1.5">
-        <label :for="inputId" class="block text-sm font-medium text-slate-700">
+        <label :for="inputId" class="block text-sm font-medium" style="color: var(--wnb-text)">
             {{ label }}
         </label>
 
@@ -43,10 +43,10 @@ const inputId = props.id ?? fallbackId;
             :list="list"
             :required="required"
             :aria-invalid="error ? 'true' : undefined"
-            class="block w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:ring-2 focus:ring-indigo-500/30"
-            :class="error ? 'border-rose-400 focus:border-rose-500' : 'border-slate-300 focus:border-indigo-500'"
+            class="wnb-input block w-full px-3 py-2 text-sm shadow-sm transition"
+            :style="error ? { borderColor: 'var(--wnb-error-fg)' } : undefined"
         >
 
-        <p v-if="error" class="text-sm text-rose-600">{{ error }}</p>
+        <p v-if="error" class="text-sm" style="color: var(--wnb-error-fg)">{{ error }}</p>
     </div>
 </template>

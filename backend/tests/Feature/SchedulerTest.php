@@ -64,7 +64,7 @@ class SchedulerTest extends TestCase
         $this->deleteJson("/api/v1/time-tools/scheduler/{$future['id']}")
             ->assertNoContent();
 
-        $this->assertDatabaseMissing('scheduled_events', ['id' => $future['id']]);
+        $this->assertDatabaseMissing('dp_scheduled_events', ['id' => $future['id']]);
     }
 
     public function test_scheduler_validates_dates_and_time_ordering_on_create_and_partial_update(): void

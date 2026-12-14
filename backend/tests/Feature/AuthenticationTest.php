@@ -31,7 +31,7 @@ class AuthenticationTest extends TestCase
             ->assertJsonPath('data.email', 'jane@example.com')
             ->assertJsonPath('data.role', 'user');
 
-        $this->assertDatabaseHas('users', [
+        $this->assertDatabaseHas('dp_users', [
             'email' => 'jane@example.com',
             'role' => 'user',
         ]);
@@ -47,7 +47,7 @@ class AuthenticationTest extends TestCase
             'role' => 'admin',
         ])->assertCreated();
 
-        $this->assertDatabaseHas('users', [
+        $this->assertDatabaseHas('dp_users', [
             'email' => 'sneaky@example.com',
             'role' => 'user',
         ]);

@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import AppState from '@/shared/components/ui/AppState.vue';
 import BaseButton from '@/shared/components/ui/BaseButton.vue';
 import BaseInput from '@/shared/components/ui/BaseInput.vue';
+import PageHeader from '@/shared/components/ui/PageHeader.vue';
 import { useApiError } from '@/shared/composables/useApiError';
 import { useAuthStore } from '@/modules/auth/stores/auth';
 import { taskService } from '@/modules/planner/tasks/services/taskService';
@@ -29,15 +30,18 @@ const {
 } = useApiError();
 
 const selectedDate = ref(todayDateInTimezone(auth.user?.timezone));
+const searchQuery = ref('');
 const priorityFilter = ref<'all' | TaskPriority>('all');
+const statusFilter = ref<'all' | 'open' | 'completed'>('all');
+const showCreateForm = ref(false);
+
 const tasks = ref<Task[]>([]);
+const selectedTaskId = ref<number | null>(null);
 const loading = ref(true);
 const creating = ref(false);
 const savingId = ref<number | null>(null);
-const editingId = ref<number | null>(null);
-const notesTaskId = ref<number | null>(null);
-const notesDraft = ref('');
 const savingNotes = ref(false);
+const savedNotice = ref('');
 
 const createForm = reactive({
     title: '',
@@ -45,23 +49,55 @@ const createForm = reactive({
     due_at: '',
 });
 
-const editForm = reactive({
+const detailForm = reactive({
     title: '',
     priority: 'medium' as TaskPriority,
     task_date: '',
     due_at: '',
+    notes: '',
 });
 
-const filteredTasks = computed(() => {
-    if (priorityFilter.value === 'all') {
-        return tasks.value;
-    }
+const selectedTask = computed(
+    () => tasks.value.find((task) => task.id === selectedTaskId.value) ?? null,
+);
 
-    return tasks.value.filter((task) => task.priority === priorityFilter.value);
+const filteredTasks = computed(() => {
+    const query = searchQuery.value.trim().toLowerCase();
+
+    return tasks.value.filter((task) => {
+        if (priorityFilter.value !== 'all' && task.priority !== priorityFilter.value) {
+            return false;
+        }
+        if (statusFilter.value === 'open' && task.completed) {
+            return false;
+        }
+        if (statusFilter.value === 'completed' && !task.completed) {
+            return false;
+        }
+        if (query && !task.title.toLowerCase().includes(query)) {
+            return false;
+        }
+
+        return true;
+    });
 });
 
 const openCount = computed(() => tasks.value.filter((task) => !task.completed).length);
 const completedCount = computed(() => tasks.value.filter((task) => task.completed).length);
+const completionPercent = computed(() =>
+    tasks.value.length === 0 ? 0 : Math.round((completedCount.value / tasks.value.length) * 100),
+);
+
+function selectTask(task: Task): void {
+    clearMutationError();
+    savedNotice.value = '';
+    selectedTaskId.value = task.id;
+    detailForm.title = task.title;
+    detailForm.priority = task.priority;
+    detailForm.task_date = task.task_date;
+    detailForm.due_at = toDateTimeLocalValue(task.due_at, auth.user?.timezone);
+    detailForm.notes = task.notes ?? '';
+}
 
 async function loadTasks(): Promise<void> {
     loading.value = true;
@@ -69,6 +105,12 @@ async function loadTasks(): Promise<void> {
 
     try {
         tasks.value = await taskService.list(selectedDate.value);
+        const current = tasks.value.find((t) => t.id === selectedTaskId.value) ?? tasks.value[0];
+        if (current) {
+            selectTask(current);
+        } else {
+            selectedTaskId.value = null;
+        }
     } catch (cause) {
         setError(cause);
     } finally {
@@ -81,7 +123,7 @@ async function createTask(): Promise<void> {
     clearMutationError();
 
     try {
-        await taskService.create({
+        const created = await taskService.create({
             title: createForm.title.trim(),
             priority: createForm.priority,
             task_date: selectedDate.value,
@@ -91,8 +133,11 @@ async function createTask(): Promise<void> {
         createForm.title = '';
         createForm.priority = 'medium';
         createForm.due_at = '';
+        showCreateForm.value = false;
 
         await loadTasks();
+        selectedTaskId.value = created.id;
+        selectTask(created);
     } catch (cause) {
         setMutationError(cause);
     } finally {
@@ -114,67 +159,35 @@ async function toggleComplete(task: Task): Promise<void> {
     }
 }
 
-function startEdit(task: Task): void {
-    clearMutationError();
-    notesTaskId.value = null;
-    editingId.value = task.id;
-    editForm.title = task.title;
-    editForm.priority = task.priority;
-    editForm.task_date = task.task_date;
-    editForm.due_at = toDateTimeLocalValue(task.due_at, auth.user?.timezone);
-}
+async function saveDetailChanges(): Promise<void> {
+    if (!selectedTask.value) {
+        return;
+    }
 
-function cancelEdit(): void {
+    savingId.value = selectedTask.value.id;
+    savingNotes.value = true;
     clearMutationError();
-    editingId.value = null;
-}
-
-async function saveEdit(taskId: number): Promise<void> {
-    savingId.value = taskId;
-    clearMutationError();
+    savedNotice.value = '';
 
     try {
-        await taskService.update(taskId, {
-            title: editForm.title.trim(),
-            priority: editForm.priority,
-            task_date: editForm.task_date,
-            due_at: editForm.due_at ? editForm.due_at : null,
+        await taskService.update(selectedTask.value.id, {
+            title: detailForm.title.trim(),
+            priority: detailForm.priority,
+            task_date: detailForm.task_date,
+            due_at: detailForm.due_at ? detailForm.due_at : null,
         });
 
-        editingId.value = null;
+        await taskService.updateNotes(
+            selectedTask.value.id,
+            detailForm.notes.trim() ? detailForm.notes.trim() : null,
+        );
+
         await loadTasks();
+        savedNotice.value = 'Task and notes updated.';
     } catch (cause) {
         setMutationError(cause);
     } finally {
         savingId.value = null;
-    }
-}
-
-function toggleNotes(task: Task): void {
-    clearMutationError();
-    editingId.value = null;
-
-    if (notesTaskId.value === task.id) {
-        notesTaskId.value = null;
-
-        return;
-    }
-
-    notesTaskId.value = task.id;
-    notesDraft.value = task.notes ?? '';
-}
-
-async function saveNotes(taskId: number, value: string | null): Promise<void> {
-    savingNotes.value = true;
-    clearMutationError();
-
-    try {
-        const updated = await taskService.updateNotes(taskId, value);
-        tasks.value = tasks.value.map((item) => (item.id === taskId ? updated : item));
-        notesTaskId.value = null;
-    } catch (cause) {
-        setMutationError(cause);
-    } finally {
         savingNotes.value = false;
     }
 }
@@ -185,14 +198,7 @@ async function deleteTask(taskId: number): Promise<void> {
 
     try {
         await taskService.remove(taskId);
-        tasks.value = tasks.value.filter((item) => item.id !== taskId);
-
-        if (editingId.value === taskId) {
-            editingId.value = null;
-        }
-        if (notesTaskId.value === taskId) {
-            notesTaskId.value = null;
-        }
+        await loadTasks();
     } catch (cause) {
         setMutationError(cause);
     } finally {
@@ -213,71 +219,80 @@ onMounted(() => {
 
 <template>
     <div class="space-y-6">
-        <header class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                <div class="space-y-2">
-                    <p class="text-sm font-medium text-indigo-600">
-                        A04 Priority Task Manager · A05 Task Notes
-                    </p>
-                    <h1 class="text-2xl font-bold text-slate-900 sm:text-3xl">Daily tasks & notes</h1>
-                    <p class="max-w-2xl text-sm text-slate-500">
-                        Organize tasks by priority, attach context notes, and assign optional
-                        deadlines.
-                    </p>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-3">
-                    <label class="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                        Date
-                        <input
-                            v-model="selectedDate"
-                            type="date"
-                            class="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-normal text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30"
-                            @change="loadTasks"
-                        >
-                    </label>
-
-                    <RouterLink
-                        v-if="!auth.isAdmin"
-                        :to="{ name: 'deadlines' }"
-                        class="self-end rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-                    >
-                        Deadline tracker
-                    </RouterLink>
-                </div>
-            </div>
-
-            <p v-if="!auth.isAdmin" class="mt-4 text-sm font-semibold text-slate-700">
-                {{ formatCalendarDate(selectedDate) }} · {{ openCount }} open · {{ completedCount }}
-                completed
-            </p>
-        </header>
+        <PageHeader
+            eyebrow="A04 Priority Task Manager · A05 Task Notes"
+            title="Task Management"
+            subtitle="Manage, organize, and track your daily priorities and task notes."
+        >
+            <template #actions>
+                <input
+                    v-if="!auth.isAdmin"
+                    v-model="searchQuery"
+                    type="search"
+                    placeholder="Search tasks..."
+                    aria-label="Search tasks"
+                    class="wnb-input px-3 py-2 text-sm"
+                >
+                <input
+                    v-if="!auth.isAdmin"
+                    v-model="selectedDate"
+                    type="date"
+                    aria-label="Filter by date"
+                    class="wnb-input px-3 py-2 text-sm"
+                    @change="loadTasks"
+                >
+                <RouterLink
+                    v-if="!auth.isAdmin"
+                    :to="{ name: 'deadlines' }"
+                    class="inline-flex items-center rounded-lg border px-3 py-2 text-sm font-semibold shadow-sm transition hover:opacity-85"
+                    style="
+                        background-color: var(--wnb-surface);
+                        border-color: var(--wnb-border);
+                        color: var(--wnb-text);
+                    "
+                >
+                    Deadlines
+                </RouterLink>
+                <BaseButton v-if="!auth.isAdmin" @click="showCreateForm = !showCreateForm">
+                    {{ showCreateForm ? 'Close' : '+ Create Task' }}
+                </BaseButton>
+            </template>
+        </PageHeader>
 
         <AppState
             v-if="auth.isAdmin"
             variant="empty"
             title="Personal tasks are for user accounts"
-            message="Administrator accounts review reports and do not manage personal tasks."
+            message="Administrator accounts do not manage personal tasks or task notes."
         />
 
         <template v-else>
-            <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-                <h2 class="text-base font-semibold text-slate-900">Add task</h2>
+            <AppState
+                v-if="mutationError"
+                variant="error"
+                title="Task update failed"
+                :message="mutationError.message"
+            />
 
-                <form class="mt-4 grid gap-4 sm:grid-cols-[1fr_11rem_14rem_auto] sm:items-end" @submit.prevent="createTask">
+            <section v-if="showCreateForm" class="wnb-card p-6">
+                <h2 class="text-base font-semibold" style="color: var(--wnb-text)">
+                    Create task for {{ formatCalendarDate(selectedDate) }}
+                </h2>
+                <form class="mt-4 grid gap-4 sm:grid-cols-3" @submit.prevent="createTask">
                     <BaseInput
                         v-model="createForm.title"
                         label="Task title"
-                        placeholder="What needs to get done?"
+                        placeholder="Finalize project roadmap"
                         :error="fieldError('title')"
                         required
                     />
-
                     <div class="space-y-1.5">
-                        <label class="block text-sm font-medium text-slate-700">Priority</label>
+                        <label class="block text-sm font-medium" style="color: var(--wnb-text)">
+                            Priority
+                        </label>
                         <select
                             v-model="createForm.priority"
-                            class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30"
+                            class="wnb-input block w-full px-3 py-2 text-sm"
                         >
                             <option
                                 v-for="option in priorityOptions"
@@ -288,30 +303,26 @@ onMounted(() => {
                             </option>
                         </select>
                     </div>
-
                     <BaseInput
                         v-model="createForm.due_at"
-                        label="Due date & time (optional)"
+                        label="Due at (optional)"
                         type="datetime-local"
                         :error="fieldError('due_at')"
                     />
-
-                    <BaseButton type="submit" :loading="creating">Add task</BaseButton>
+                    <div class="sm:col-span-3 flex justify-end gap-2">
+                        <BaseButton variant="secondary" @click="showCreateForm = false">
+                            Cancel
+                        </BaseButton>
+                        <BaseButton type="submit" :loading="creating">Save task</BaseButton>
+                    </div>
                 </form>
             </section>
-
-            <AppState
-                v-if="mutationError"
-                variant="error"
-                title="Could not update task"
-                :message="mutationError.message"
-            />
 
             <AppState
                 v-if="loading"
                 variant="loading"
                 title="Loading tasks"
-                message="Fetching tasks for the selected day…"
+                message="Fetching tasks for your selected date…"
             />
 
             <AppState
@@ -323,226 +334,269 @@ onMounted(() => {
                 <BaseButton class="mt-3" variant="secondary" @click="loadTasks">Try again</BaseButton>
             </AppState>
 
-            <section v-else class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
-                    <h2 class="text-lg font-semibold text-slate-900">Tasks</h2>
-
-                    <div class="flex flex-wrap gap-1.5">
-                        <button
-                            v-for="option in (['all', 'high', 'medium', 'low'] as const)"
-                            :key="option"
-                            type="button"
-                            class="rounded-full px-3 py-1 text-xs font-semibold capitalize transition"
-                            :class="
-                                priorityFilter === option
-                                    ? 'bg-indigo-600 text-white'
-                                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                            "
-                            @click="priorityFilter = option"
-                        >
-                            {{ option }}
-                        </button>
-                    </div>
-                </div>
-
-                <AppState
-                    v-if="filteredTasks.length === 0"
-                    class="mt-4"
-                    variant="empty"
-                    title="No tasks for this view"
-                    message="Add a task above or switch the date/priority filter."
-                />
-
-                <ul v-else class="mt-4 space-y-3">
-                    <li
-                        v-for="task in filteredTasks"
-                        :key="task.id"
-                        class="rounded-xl border border-slate-200 bg-slate-50/50 p-4"
-                    >
-                        <form
-                            v-if="editingId === task.id"
-                            class="space-y-4"
-                            @submit.prevent="saveEdit(task.id)"
-                        >
-                            <div class="grid gap-4 sm:grid-cols-2">
-                                <BaseInput
-                                    v-model="editForm.title"
-                                    label="Task title"
-                                    :error="fieldError('title')"
-                                    required
-                                />
-
-                                <div class="space-y-1.5">
-                                    <label class="block text-sm font-medium text-slate-700">
-                                        Priority
-                                    </label>
-                                    <select
-                                        v-model="editForm.priority"
-                                        class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30"
-                                    >
-                                        <option
-                                            v-for="option in priorityOptions"
-                                            :key="option.value"
-                                            :value="option.value"
-                                        >
-                                            {{ option.label }}
-                                        </option>
-                                    </select>
-                                </div>
-
-                                <BaseInput
-                                    v-model="editForm.task_date"
-                                    label="Task date"
-                                    type="date"
-                                    :error="fieldError('task_date')"
-                                    required
-                                />
-
-                                <BaseInput
-                                    v-model="editForm.due_at"
-                                    label="Due date & time"
-                                    type="datetime-local"
-                                    :error="fieldError('due_at')"
-                                />
+            <div v-else class="grid gap-6 lg:grid-cols-[1.45fr_1fr]">
+                <!-- Left: Task Table / List -->
+                <section class="wnb-card flex flex-col justify-between p-5 sm:p-6">
+                    <div>
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex flex-wrap gap-1.5">
+                                <button
+                                    v-for="tab in ([
+                                        { id: 'all', label: `All (${tasks.length})` },
+                                        { id: 'open', label: `Open (${openCount})` },
+                                        { id: 'completed', label: `Completed (${completedCount})` },
+                                    ] as const)"
+                                    :key="tab.id"
+                                    type="button"
+                                    class="rounded-lg border px-3 py-1.5 text-xs font-semibold transition"
+                                    :style="
+                                        statusFilter === tab.id
+                                            ? {
+                                                  backgroundColor: 'var(--wnb-primary)',
+                                                  color: 'var(--wnb-primary-fg)',
+                                                  borderColor: 'var(--wnb-primary)',
+                                              }
+                                            : {
+                                                  backgroundColor: 'var(--wnb-surface)',
+                                                  color: 'var(--wnb-text-muted)',
+                                                  borderColor: 'var(--wnb-border)',
+                                              }
+                                    "
+                                    @click="statusFilter = tab.id"
+                                >
+                                    {{ tab.label }}
+                                </button>
                             </div>
 
-                            <div class="flex flex-wrap justify-end gap-2">
-                                <BaseButton variant="secondary" @click="cancelEdit">
-                                    Cancel
-                                </BaseButton>
-                                <BaseButton type="submit" :loading="savingId === task.id">
-                                    Save task
-                                </BaseButton>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button
+                                    v-for="p in (['all', 'high', 'medium', 'low'] as const)"
+                                    :key="p"
+                                    type="button"
+                                    class="rounded-full border px-2.5 py-1 text-xs font-medium capitalize transition"
+                                    :style="
+                                        priorityFilter === p
+                                            ? {
+                                                  backgroundColor: 'var(--wnb-elevated)',
+                                                  color: 'var(--wnb-text)',
+                                                  borderColor: 'var(--wnb-primary)',
+                                              }
+                                            : {
+                                                  backgroundColor: 'transparent',
+                                                  color: 'var(--wnb-text-muted)',
+                                                  borderColor: 'var(--wnb-border)',
+                                              }
+                                    "
+                                    @click="priorityFilter = p"
+                                >
+                                    {{ p }}
+                                </button>
                             </div>
-                        </form>
+                        </div>
 
-                        <div v-else class="space-y-3">
-                            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                                <div class="flex items-start gap-3">
-                                    <input
-                                        type="checkbox"
-                                        :checked="task.completed"
-                                        :disabled="savingId === task.id"
-                                        class="mt-1 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                                        :aria-label="`Mark ${task.title} complete`"
-                                        @change="toggleComplete(task)"
+                        <AppState
+                            v-if="filteredTasks.length === 0"
+                            class="mt-5"
+                            variant="empty"
+                            title="No matching tasks"
+                            message="Create a task or adjust your search, date, or status filters."
+                        />
+
+                        <div v-else class="mt-4 overflow-x-auto">
+                            <table class="min-w-full divide-y text-left text-sm" style="border-color: var(--wnb-border)">
+                                <thead>
+                                    <tr class="text-xs font-semibold uppercase tracking-wide" style="color: var(--wnb-text-muted)">
+                                        <th class="py-2.5 pr-3">Task</th>
+                                        <th class="py-2.5 pr-3">Status</th>
+                                        <th class="py-2.5 pr-3">Priority</th>
+                                        <th class="py-2.5">Due</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y" style="border-color: var(--wnb-border)">
+                                    <tr
+                                        v-for="task in filteredTasks"
+                                        :key="task.id"
+                                        class="cursor-pointer transition"
+                                        :style="
+                                            selectedTaskId === task.id
+                                                ? { backgroundColor: 'var(--wnb-elevated)' }
+                                                : undefined
+                                        "
+                                        @click="selectTask(task)"
                                     >
-
-                                    <div class="space-y-1">
-                                        <div class="flex flex-wrap items-center gap-2">
+                                        <td class="py-3 pr-3">
+                                            <div class="flex items-center gap-2.5">
+                                                <input
+                                                    type="checkbox"
+                                                    :checked="task.completed"
+                                                    :disabled="savingId === task.id"
+                                                    class="h-4 w-4 shrink-0 rounded border"
+                                                    style="accent-color: var(--wnb-primary)"
+                                                    @click.stop
+                                                    @change="toggleComplete(task)"
+                                                >
+                                                <span
+                                                    class="font-medium"
+                                                    :class="task.completed && 'line-through opacity-55'"
+                                                    style="color: var(--wnb-text)"
+                                                >
+                                                    {{ task.title }}
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td class="py-3 pr-3">
                                             <span
-                                                class="text-sm font-semibold"
-                                                :class="
-                                                    task.completed
-                                                        ? 'text-slate-400 line-through'
-                                                        : 'text-slate-900'
-                                                "
+                                                class="rounded-full px-2 py-0.5 text-xs font-semibold"
+                                                :class="task.completed ? 'wnb-badge-success' : 'wnb-badge-neutral'"
                                             >
-                                                {{ task.title }}
+                                                {{ task.completed ? 'Completed' : 'Open' }}
                                             </span>
-
+                                        </td>
+                                        <td class="py-3 pr-3">
                                             <span
                                                 class="rounded-full px-2 py-0.5 text-xs font-semibold"
                                                 :class="priorityStyles[task.priority].badge"
                                             >
                                                 {{ priorityStyles[task.priority].label }}
                                             </span>
-
+                                        </td>
+                                        <td class="py-3 text-xs" style="color: var(--wnb-text-muted)">
                                             <span
                                                 v-if="task.due_at"
-                                                class="rounded-full px-2 py-0.5 text-xs font-semibold"
+                                                class="rounded-full px-2 py-0.5 font-semibold"
                                                 :class="deadlineStyles[task.deadline_status].badge"
                                             >
-                                                {{ deadlineStyles[task.deadline_status].label }} ·
-                                                {{
-                                                    formatDateTimeInTimezone(
-                                                        task.due_at,
-                                                        auth.user?.timezone,
-                                                    )
-                                                }}
+                                                {{ formatDateTimeInTimezone(task.due_at, auth.user?.timezone) }}
                                             </span>
-                                        </div>
+                                            <span v-else>—</span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
 
-                                        <p
-                                            v-if="task.notes && notesTaskId !== task.id"
-                                            class="whitespace-pre-line text-xs text-slate-600"
-                                        >
-                                            {{ task.notes }}
-                                        </p>
-                                    </div>
-                                </div>
+                    <div
+                        class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t pt-4 text-xs"
+                        style="border-color: var(--wnb-border); color: var(--wnb-text-muted)"
+                    >
+                        <span>Showing {{ filteredTasks.length }} of {{ tasks.length }} tasks</span>
+                        <div class="flex items-center gap-3">
+                            <span>Task Completion: {{ completionPercent }}% ({{ completedCount }}/{{ tasks.length }})</span>
+                            <div
+                                class="h-1.5 w-28 overflow-hidden rounded-full"
+                                style="background-color: var(--wnb-elevated)"
+                            >
+                                <div
+                                    class="h-full rounded-full"
+                                    :style="{
+                                        width: `${completionPercent}%`,
+                                        backgroundColor: 'var(--wnb-primary)',
+                                    }"
+                                />
+                            </div>
+                        </div>
+                    </div>
+                </section>
 
-                                <div class="flex flex-wrap gap-2">
-                                    <button
-                                        type="button"
-                                        class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
-                                        @click="toggleNotes(task)"
+                <!-- Right: Task Details & Notes Panel -->
+                <aside class="wnb-card p-5 sm:p-6">
+                    <div class="flex items-center justify-between gap-2 border-b pb-3" style="border-color: var(--wnb-border)">
+                        <h2 class="text-base font-semibold" style="color: var(--wnb-text)">
+                            Task Details
+                        </h2>
+                        <BaseButton
+                            v-if="selectedTask"
+                            size="sm"
+                            variant="danger"
+                            :loading="savingId === selectedTask.id"
+                            @click="deleteTask(selectedTask.id)"
+                        >
+                            Delete
+                        </BaseButton>
+                    </div>
+
+                    <AppState
+                        v-if="!selectedTask"
+                        class="mt-4"
+                        variant="empty"
+                        title="No task selected"
+                        message="Select a task from the list to view or edit its details and notes."
+                    />
+
+                    <form v-else class="mt-4 space-y-4" @submit.prevent="saveDetailChanges">
+                        <AppState
+                            v-if="savedNotice"
+                            variant="success"
+                            title="Saved"
+                            :message="savedNotice"
+                        />
+
+                        <BaseInput v-model="detailForm.title" label="Title" required />
+
+                        <div class="grid gap-3 sm:grid-cols-2">
+                            <div class="space-y-1.5">
+                                <label class="block text-sm font-medium" style="color: var(--wnb-text)">
+                                    Priority
+                                </label>
+                                <select
+                                    v-model="detailForm.priority"
+                                    class="wnb-input block w-full px-3 py-2 text-sm"
+                                >
+                                    <option
+                                        v-for="option in priorityOptions"
+                                        :key="option.value"
+                                        :value="option.value"
                                     >
-                                        {{
-                                            notesTaskId === task.id
-                                                ? 'Close notes'
-                                                : task.notes
-                                                  ? 'Edit notes'
-                                                  : 'Add notes'
-                                        }}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
-                                        @click="startEdit(task)"
-                                    >
-                                        Edit
-                                    </button>
-                                    <button
-                                        type="button"
-                                        :disabled="savingId === task.id"
-                                        class="rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
-                                        @click="deleteTask(task.id)"
-                                    >
-                                        Delete
-                                    </button>
-                                </div>
+                                        {{ option.label }}
+                                    </option>
+                                </select>
                             </div>
 
-                            <form
-                                v-if="notesTaskId === task.id"
-                                class="space-y-3 rounded-lg border border-slate-200 bg-white p-3"
-                                @submit.prevent="saveNotes(task.id, notesDraft.trim() || null)"
-                            >
-                                <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500">
-                                    Task notes (A05)
-                                </label>
-                                <textarea
-                                    v-model="notesDraft"
-                                    rows="3"
-                                    placeholder="Write context, checklists, or follow-up details…"
-                                    class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30"
-                                />
-                                <p v-if="fieldError('notes')" class="text-sm text-rose-600">
-                                    {{ fieldError('notes') }}
-                                </p>
-
-                                <div class="flex flex-wrap justify-end gap-2">
-                                    <BaseButton
-                                        v-if="task.notes"
-                                        variant="secondary"
-                                        :disabled="savingNotes"
-                                        @click="saveNotes(task.id, null)"
-                                    >
-                                        Clear notes
-                                    </BaseButton>
-                                    <BaseButton variant="secondary" @click="notesTaskId = null">
-                                        Cancel
-                                    </BaseButton>
-                                    <BaseButton type="submit" :loading="savingNotes">
-                                        Save notes
-                                    </BaseButton>
-                                </div>
-                            </form>
+                            <BaseInput
+                                v-model="detailForm.task_date"
+                                label="Task date"
+                                type="date"
+                                required
+                            />
                         </div>
-                    </li>
-                </ul>
-            </section>
+
+                        <BaseInput
+                            v-model="detailForm.due_at"
+                            label="Deadline"
+                            type="datetime-local"
+                        />
+
+                        <div class="space-y-1.5">
+                            <label class="block text-sm font-medium" style="color: var(--wnb-text)">
+                                Notes (A05)
+                            </label>
+                            <textarea
+                                v-model="detailForm.notes"
+                                rows="5"
+                                placeholder="Capture subtasks, context, or links…"
+                                class="wnb-input block w-full px-3 py-2 text-sm"
+                            />
+                        </div>
+
+                        <div class="flex flex-wrap gap-2 pt-2">
+                            <BaseButton
+                                type="submit"
+                                :loading="savingId === selectedTask.id || savingNotes"
+                            >
+                                Save Changes
+                            </BaseButton>
+                            <BaseButton
+                                variant="secondary"
+                                :loading="savingId === selectedTask.id"
+                                @click="toggleComplete(selectedTask)"
+                            >
+                                {{ selectedTask.completed ? 'Reopen Task' : 'Mark as Complete' }}
+                            </BaseButton>
+                        </div>
+                    </form>
+                </aside>
+            </div>
         </template>
     </div>
 </template>

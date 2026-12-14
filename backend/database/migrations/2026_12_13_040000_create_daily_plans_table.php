@@ -11,9 +11,9 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('daily_plans', function (Blueprint $table) {
+        Schema::create('dp_daily_plans', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('user_id')->constrained('dp_users')->cascadeOnDelete();
             $table->date('plan_date');
             $table->string('timezone', 64);
             $table->timestamp('generated_at');
@@ -22,9 +22,9 @@ return new class extends Migration
             $table->unique(['user_id', 'plan_date']);
         });
 
-        Schema::create('daily_plan_items', function (Blueprint $table) {
+        Schema::create('dp_daily_plan_items', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('daily_plan_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('daily_plan_id')->constrained('dp_daily_plans')->cascadeOnDelete();
             $table->string('title');
             $table->text('description')->nullable();
             $table->string('category', 32);
@@ -42,7 +42,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('daily_plan_items');
-        Schema::dropIfExists('daily_plans');
+        Schema::dropIfExists('dp_daily_plan_items');
+        Schema::dropIfExists('dp_daily_plans');
     }
 };

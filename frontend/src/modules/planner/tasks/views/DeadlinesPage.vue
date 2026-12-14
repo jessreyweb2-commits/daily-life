@@ -4,6 +4,7 @@ import AppState from '@/shared/components/ui/AppState.vue';
 import BaseButton from '@/shared/components/ui/BaseButton.vue';
 import { useApiError } from '@/shared/composables/useApiError';
 import { useAuthStore } from '@/modules/auth/stores/auth';
+import PlannerTabs from '@/modules/planner/components/PlannerTabs.vue';
 import { taskService } from '@/modules/planner/tasks/services/taskService';
 import { deadlineStyles, priorityStyles } from '@/modules/planner/tasks/taskPresentation';
 import type { Task } from '@/modules/planner/tasks/types';
@@ -99,6 +100,8 @@ onMounted(() => {
 
 <template>
     <div class="space-y-6">
+        <PlannerTabs v-if="!auth.isAdmin" />
+
         <header class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
             <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div class="space-y-2">

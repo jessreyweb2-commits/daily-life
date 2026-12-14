@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class DailyPlanItem extends Model
 {
+    protected $table = 'dp_daily_plan_items';
+
     /**
      * @var list<string>
      */

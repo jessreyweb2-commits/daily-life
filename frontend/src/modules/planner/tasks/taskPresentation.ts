@@ -7,9 +7,9 @@ export const priorityOptions: { value: TaskPriority; label: string }[] = [
 ];
 
 export const priorityStyles: Record<TaskPriority, { label: string; badge: string }> = {
-    high: { label: 'High', badge: 'bg-rose-100 text-rose-700' },
-    medium: { label: 'Medium', badge: 'bg-amber-100 text-amber-800' },
-    low: { label: 'Low', badge: 'bg-slate-100 text-slate-700' },
+    high: { label: 'High', badge: 'wnb-badge-error' },
+    medium: { label: 'Medium', badge: 'wnb-badge-warning' },
+    low: { label: 'Low', badge: 'wnb-badge-neutral' },
 };
 
 export const deadlineStyles: Record<
@@ -18,27 +18,27 @@ export const deadlineStyles: Record<
 > = {
     overdue: {
         label: 'Overdue',
-        badge: 'bg-rose-100 text-rose-700',
-        border: 'border-l-rose-500',
+        badge: 'wnb-badge-error',
+        border: '',
     },
     due_today: {
         label: 'Due today',
-        badge: 'bg-amber-100 text-amber-800',
-        border: 'border-l-amber-500',
+        badge: 'wnb-badge-warning',
+        border: '',
     },
     upcoming: {
         label: 'Upcoming',
-        badge: 'bg-indigo-100 text-indigo-700',
-        border: 'border-l-indigo-500',
+        badge: 'wnb-badge-neutral',
+        border: '',
     },
     completed: {
         label: 'Completed',
-        badge: 'bg-emerald-100 text-emerald-700',
-        border: 'border-l-emerald-500',
+        badge: 'wnb-badge-success',
+        border: '',
     },
     none: {
         label: 'No deadline',
-        badge: 'bg-slate-100 text-slate-600',
-        border: 'border-l-slate-300',
+        badge: 'wnb-badge-neutral',
+        border: '',
     },
 };

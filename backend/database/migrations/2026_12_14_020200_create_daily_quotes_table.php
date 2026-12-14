@@ -8,9 +8,9 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('daily_quotes', function (Blueprint $table) {
+        Schema::create('dp_daily_quotes', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('user_id')->constrained('dp_users')->cascadeOnDelete();
             $table->date('quote_date');
             $table->string('timezone', 64);
             $table->text('quote');
@@ -25,6 +25,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('daily_quotes');
+        Schema::dropIfExists('dp_daily_quotes');
     }
 };

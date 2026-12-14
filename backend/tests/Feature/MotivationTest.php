@@ -32,7 +32,7 @@ class MotivationTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.id', $first['id']);
 
-        $this->assertDatabaseCount('daily_affirmations', 1);
+        $this->assertDatabaseCount('dp_daily_affirmations', 1);
 
         $this->patchJson("/api/v1/motivation/affirmations/{$first['id']}", [
             'acknowledged' => true,
@@ -118,7 +118,7 @@ class MotivationTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.id', $quote['id']);
 
-        $this->assertDatabaseCount('daily_quotes', 1);
+        $this->assertDatabaseCount('dp_daily_quotes', 1);
 
         $this->patchJson("/api/v1/motivation/quotes/{$quote['id']}", [
             'is_favorite' => true,

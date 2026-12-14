@@ -62,7 +62,7 @@ class PersonalizedScheduleTest extends TestCase
             ->assertOk()
             ->assertJsonCount(8, 'data.items');
 
-        $this->assertDatabaseMissing('daily_plan_items', ['id' => $firstItemId]);
+        $this->assertDatabaseMissing('dp_daily_plan_items', ['id' => $firstItemId]);
     }
 
     public function test_a_user_cannot_modify_another_users_plan_item(): void
@@ -87,7 +87,7 @@ class PersonalizedScheduleTest extends TestCase
         $this->deleteJson("/api/v1/planner/daily-plan/today/items/{$ownerItemId}")
             ->assertNotFound();
 
-        $this->assertDatabaseHas('daily_plan_items', [
+        $this->assertDatabaseHas('dp_daily_plan_items', [
             'id' => $ownerItemId,
             'title' => 'Morning kickoff',
         ]);

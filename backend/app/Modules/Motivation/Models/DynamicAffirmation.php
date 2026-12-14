@@ -9,6 +9,8 @@ class DynamicAffirmation extends Model
 {
     use BelongsToUser;
 
+    protected $table = 'dp_dynamic_affirmations';
+
     /**
      * @var list<string>
      */

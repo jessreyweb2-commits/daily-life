@@ -10,6 +10,8 @@ class DailyPlan extends Model
 {
     use BelongsToUser;
 
+    protected $table = 'dp_daily_plans';
+
     /**
      * @var list<string>
      */
