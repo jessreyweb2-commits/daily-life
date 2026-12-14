@@ -1,0 +1,47 @@
+# Backend (Laravel)
+/backend/.env
+/backend/.env.backup
+/backend/.env.production
+/backend/.phpunit.result.cache
+/backend/.phpactor.json
+/backend/vendor
+/backend/node_modules
+/backend/public/build
+/backend/public/hot
+/backend/public/storage
+/backend/storage/*.key
+/backend/storage/pail
+/backend/bootstrap/cache/*.php
+/backend/database/*.sqlite
+/backend/database/*.sqlite-journal
+
+# Frontend (Vue)
+/frontend/.env
+/frontend/.env.local
+/frontend/.env.*.local
+/frontend/node_modules
+/frontend/dist
+/frontend/.vite
+/frontend/npm-debug.log*
+/frontend/yarn-error.log*
+
+# Shared
+.env
+.env.backup
+.env.production
+.phpunit.cache
+.phpunit.result.cache
+Homestead.json
+Homestead.yaml
+/auth.json
+npm-debug.log
+yarn-error.log
+
+# Editors / OS
+/.fleet
+/.idea
+/.nova
+/.vscode
+/.zed
+.DS_Store
+Thumbs.db

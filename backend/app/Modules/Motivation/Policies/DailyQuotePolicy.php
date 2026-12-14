@@ -1,0 +1,10 @@
+<?php
+
+namespace App\Modules\Motivation\Policies;
+
+use App\Shared\Policies\OwnedResourcePolicy;
+
+class DailyQuotePolicy extends OwnedResourcePolicy
+{
+    //
+}

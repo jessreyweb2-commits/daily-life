@@ -1,0 +1,9 @@
+# Frontend Debug Log
+
+This file is a debugging reference for recent frontend errors. It is not a project specification.
+
+Capture command:
+
+```powershell
+cmd /c "npm run dev 2>&1" | Tee-Object -Append debugs/frontend.log
+```

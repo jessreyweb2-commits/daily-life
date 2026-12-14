@@ -1,0 +1,9 @@
+# Backend Debug Log
+
+This file is a debugging reference for recent backend errors. It is not a project specification.
+
+Capture command:
+
+```powershell
+php artisan serve 2>&1 | Tee-Object -Append debugs/backend.log
+```
