@@ -117,6 +117,12 @@ Last updated: 2026-12-14
 - [x] **User Pages (01–10)**: updated `DashboardPage.vue` (01), `DailyPlanPage.vue` + `PlannerTabs.vue` (02), `TasksPage.vue` with Task Details & A05 notes panel (03), `CalendarPage.vue` backed by `schedulerService` + `taskService.deadlines()` (04), `PomodoroPage.vue` with circular ring & task checklist (05), `MotivationTabs.vue` + `TimeTrackerPage.vue` (06), `FinanceTabs.vue` (07), `WellBeingTabs.vue` + `moodOptions.ts` (08), `StatisticsPage.vue` aggregating live user metrics (09), and `SettingsPage.vue` with profile & theme switcher (10).
 - [x] **Admin Portal Pages (11–16)**: added `AdminOverviewPage.vue` (live `/api/v1/health` latency + privacy boundary overview), `AdminUsersPage.vue`, `AdminActivityReportsPage.vue`, `AdminUserReportsPage.vue`, `AdminAuditLogsPage.vue`, and `AdminSettingsPage.vue` under `/admin/*` with `requiresAdmin` route guards and zero mock data or admin CRUD on personal user records.
 
+## `dp_` Table Prefix Repair — Completed
+
+- [x] Added guarded `2026_12_14_025000_add_dp_prefix_to_legacy_tables.php` migration that renames legacy unprefixed tables (`users`, `daily_plans`, ...) and their foreign keys to `dp_*`; no-op on a fresh database.
+- [x] Ran `php artisan migrate` against local MySQL `daily_planner`: renamed 11 legacy tables, recreated 10 FKs, and created the 5 pending Finance/WellBeing tables. Existing user/plan/task/time data preserved.
+- [x] Documented the prefix mismatch in `docs/debugs.md`.
+
 ## Verification Results
 
 | Check | Result |
@@ -125,7 +131,7 @@ Last updated: 2026-12-14
 | `backend vendor\bin\pint --test` | Passed |
 | `frontend npm run typecheck` | Passed |
 | `frontend npm run build` | Passed; 219 modules transformed, lazy chunks emitted for all User (01–10) and Admin (11–16) pages |
-| `backend php artisan migrate:status` | Not run against MySQL (`daily_planner` database not created on this local XAMPP instance) |
+| `backend php artisan migrate:status` | All migrations `Ran` against local MySQL `daily_planner` (including the `dp_` prefix repair); existing user account preserved |
 
 ## Incomplete / Known Items
 
